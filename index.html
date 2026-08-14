@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NextWatch — Find your next favorite</title>
+  <meta name="description" content="Type a movie or series you love. NextWatch finds similar ones for you, with links to IMDb." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🎬&lt;/text&gt;&lt;/svg&gt;" />
+</head>
+<body>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <header class="topbar">
+    <div class="logo"><span class="logo-mark">▶</span> NextWatch</div>
+    <span class="topbar-note">Powered by people who love a good story</span>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <h1>Find your <span class="accent">next favorite</span><br />movie or series</h1>
+      <p class="sub">Type something you loved. We'll look at its style, feeling, story,
+        cast and director — then pick what to watch next. Every pick links to IMDb.</p>
+
+      <div class="search-wrap">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="search-input" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Try &quot;Inception&quot; or &quot;Breaking Bad&quot;..." />
+          <button id="search-btn" class="go-btn">Find</button>
+        </div>
+        <div id="autocomplete" class="autocomplete"></div>
+      </div>
+
+      <div class="popular">
+        <span class="popular-label">Popular right now:</span>
+        <button class="chip chip-suggest" data-title="Oppenheimer">Oppenheimer</button>
+        <button class="chip chip-suggest" data-title="The Last of Us">The Last of Us</button>
+        <button class="chip chip-suggest" data-title="Dune">Dune</button>
+        <button class="chip chip-suggest" data-title="Wednesday">Wednesday</button>
+        <button class="chip chip-suggest" data-title="John Wick">John Wick</button>
+      </div>
+
+      <div class="how">
+        <div class="how-step"><span class="how-num">1</span><p><strong>Type a title</strong><br />A movie or a series you enjoyed</p></div>
+        <div class="how-step"><span class="how-num">2</span><p><strong>We read its DNA</strong><br />Style, feeling, story, cast &amp; director</p></div>
+        <div class="how-step"><span class="how-num">3</span><p><strong>Get your picks</strong><br />Movies for movies, series for series</p></div>
+      </div>
+    </section>
+
+    <section id="results" class="results"></section>
+  </main>
+
+  <footer>
+    <p>NextWatch · Ratings and title pages from <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a></p>
+  </footer>
+
+  <script src="data-movies.js"></script>
+  <script src="data-series.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
