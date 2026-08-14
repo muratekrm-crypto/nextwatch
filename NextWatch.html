@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NextWatch — Find your next favorite</title>
+  <meta name="description" content="Type a movie or series you love. NextWatch finds similar ones for you, with links to IMDb." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+/* NextWatch — light blue on black, premium feel */
+:root {
+  --bg: #05090f;
+  --bg-soft: #0a1220;
+  --card: rgba(14, 26, 43, 0.72);
+  --card-border: rgba(125, 211, 252, 0.14);
+  --blue-100: #e0f2fe;
+  --blue-200: #bae6fd;
+  --blue-300: #7dd3fc;
+  --blue-400: #38bdf8;
+  --blue-500: #0ea5e9;
+  --blue-600: #0284c7;
+  --text: #e8f4fd;
+  --text-dim: #93b3cc;
+  --radius: 18px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .logo { font-family: "Sora", "Inter", sans-serif; }
+
+/* ambient glows */
+.glow {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+}
+.glow-1 { width: 560px; height: 560px; top: -180px; right: -120px; background: radial-gradient(circle, var(--blue-500), transparent 70%); }
+.glow-2 { width: 480px; height: 480px; bottom: -200px; left: -140px; background: radial-gradient(circle, var(--blue-600), transparent 70%); opacity: 0.22; }
+
+/* top bar */
+.topbar {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px clamp(20px, 5vw, 56px);
+}
+.logo { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.4px; display: flex; align-items: center; gap: 10px; }
+.logo-mark {
+  display: inline-grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 10px; font-size: 0.8rem;
+  background: linear-gradient(135deg, var(--blue-400), var(--blue-600));
+  color: #03121d;
+  box-shadow: 0 4px 18px rgba(56, 189, 248, 0.45);
+}
+.topbar-note { color: var(--text-dim); font-size: 0.82rem; }
+@media (max-width: 560px) { .topbar-note { display: none; } }
+
+main { position: relative; z-index: 1; }
+
+/* hero */
+.hero {
+  text-align: center;
+  padding: clamp(40px, 8vh, 90px) 20px 30px;
+  max-width: 860px; margin: 0 auto;
+  transition: padding 0.4s ease;
+}
+.hero.compact { padding-top: 24px; }
+.hero.compact .how { display: none; }
+
+.hero h1 {
+  font-size: clamp(2rem, 5.4vw, 3.4rem);
+  font-weight: 700; line-height: 1.12; letter-spacing: -0.5px;
+}
+.accent {
+  background: linear-gradient(120deg, var(--blue-200), var(--blue-400) 55%, var(--blue-500));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub {
+  color: var(--text-dim);
+  font-size: clamp(0.98rem, 2vw, 1.12rem);
+  line-height: 1.6;
+  max-width: 560px; margin: 18px auto 34px;
+}
+
+/* search */
+.search-wrap { position: relative; max-width: 620px; margin: 0 auto; }
+.search-box {
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(var(--bg-soft), var(--bg-soft)) padding-box,
+    linear-gradient(120deg, rgba(125, 211, 252, 0.55), rgba(2, 132, 199, 0.25)) border-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 8px 8px 8px 22px;
+  box-shadow: 0 12px 40px rgba(2, 12, 27, 0.7), 0 0 0 6px rgba(56, 189, 248, 0.05);
+  transition: box-shadow 0.25s ease;
+}
+.search-box:focus-within { box-shadow: 0 12px 44px rgba(2, 12, 27, 0.8), 0 0 0 6px rgba(56, 189, 248, 0.14); }
+.search-icon { width: 21px; height: 21px; color: var(--blue-300); flex: none; }
+#search-input {
+  flex: 1; min-width: 0;
+  background: none; border: none; outline: none;
+  color: var(--text); font-size: 1.05rem; font-family: inherit;
+  padding: 12px 0;
+}
+#search-input::placeholder { color: #5c7a94; }
+.go-btn {
+  border: none; cursor: pointer;
+  font-family: "Sora", sans-serif; font-weight: 600; font-size: 0.95rem;
+  color: #03121d;
+  background: linear-gradient(135deg, var(--blue-300), var(--blue-500));
+  padding: 13px 28px; border-radius: 999px;
+  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.go-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 26px rgba(56, 189, 248, 0.55); }
+.go-btn:active { transform: translateY(0); }
+
+/* autocomplete */
+.autocomplete {
+  position: absolute; top: calc(100% + 10px); left: 0; right: 0;
+  background: rgba(10, 18, 32, 0.97);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden auto; max-height: 330px;
+  opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 30;
+  backdrop-filter: blur(14px);
+}
+.autocomplete.open { opacity: 1; transform: none; pointer-events: auto; }
+.ac-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; text-align: left;
+  background: none; border: none; cursor: pointer;
+  padding: 13px 20px;
+  color: var(--text); font-family: inherit; font-size: 0.98rem;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.06);
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover, .ac-item.active { background: rgba(56, 189, 248, 0.1); }
+.ac-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* chips & badges */
+.chip {
+  display: inline-block;
+  padding: 6px 14px; border-radius: 999px;
+  font-size: 0.83rem; font-weight: 500;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  color: var(--blue-200);
+  margin: 3px 3px 3px 0;
+}
+.chip-tone { background: rgba(186, 230, 253, 0.08); color: var(--blue-100); }
+.chip-topic { background: rgba(14, 165, 233, 0.14); }
+.chip-people { background: rgba(224, 242, 254, 0.07); color: var(--text); border-color: rgba(125, 211, 252, 0.16); }
+.chip-suggest { cursor: pointer; font-family: inherit; transition: background 0.15s ease, transform 0.15s ease; }
+.chip-suggest:hover { background: rgba(56, 189, 248, 0.22); transform: translateY(-1px); }
+
+.badge {
+  display: inline-block;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase;
+  padding: 4px 11px; border-radius: 999px; flex: none;
+}
+.badge-movie { background: rgba(56, 189, 248, 0.16); color: var(--blue-300); border: 1px solid rgba(56, 189, 248, 0.35); }
+.badge-series { background: rgba(186, 230, 253, 0.12); color: var(--blue-100); border: 1px solid rgba(186, 230, 253, 0.3); }
+
+/* popular row */
+.popular { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.popular-label { color: var(--text-dim); font-size: 0.85rem; margin-right: 6px; }
+
+/* how it works */
+.how {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  margin-top: 64px; text-align: left;
+}
+@media (max-width: 640px) { .how { grid-template-columns: 1fr; } }
+.how-step {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  backdrop-filter: blur(10px);
+}
+.how-step p { color: var(--text-dim); font-size: 0.88rem; line-height: 1.5; }
+.how-step strong { color: var(--text); font-size: 0.95rem; }
+.how-num {
+  display: inline-grid; place-items: center; flex: none;
+  width: 30px; height: 30px; border-radius: 50%;
+  font-family: "Sora", sans-serif; font-weight: 700; font-size: 0.85rem;
+  color: #03121d;
+  background: linear-gradient(135deg, var(--blue-300), var(--blue-500));
+}
+
+/* results */
+.results { max-width: 1060px; margin: 0 auto; padding: 10px 20px 80px; }
+
+.analysis {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--radius) + 6px);
+  padding: clamp(22px, 4vw, 36px);
+  margin-bottom: 40px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 60px rgba(2, 12, 27, 0.5);
+}
+.analysis-kicker {
+  color: var(--blue-400); font-size: 0.8rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.6px; margin-bottom: 8px;
+}
+.analysis-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.analysis-head h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); }
+.year { color: var(--text-dim); font-weight: 400; }
+.analysis-desc { color: var(--text-dim); margin: 12px 0 22px; line-height: 1.6; max-width: 640px; }
+.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.analysis-block h4 {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--text-dim); margin-bottom: 8px;
+}
+
+.results-title { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: 22px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+
+.card {
+  display: flex; flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  backdrop-filter: blur(12px);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(125, 211, 252, 0.4);
+  box-shadow: 0 18px 46px rgba(2, 12, 27, 0.65), 0 0 0 1px rgba(125, 211, 252, 0.12);
+}
+.card-top { display: flex; gap: 15px; margin-bottom: 13px; }
+.poster {
+  flex: none;
+  width: 64px; height: 88px; border-radius: 12px;
+  display: grid; place-items: center;
+  font-family: "Sora", sans-serif; font-weight: 700; font-size: 1.3rem; color: #03121d;
+  background: linear-gradient(150deg, var(--blue-200), var(--blue-400) 60%, var(--blue-600));
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.3);
+}
+.card-title-wrap { min-width: 0; }
+.card-badges { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+.match {
+  font-size: 0.75rem; font-weight: 600; color: var(--blue-300);
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px dashed rgba(56, 189, 248, 0.4);
+  padding: 3px 10px; border-radius: 999px;
+}
+.card h3 { font-size: 1.12rem; line-height: 1.3; }
+.rating { color: var(--blue-200); font-size: 0.9rem; margin-top: 6px; font-weight: 600; }
+.rating-site { color: var(--text-dim); font-weight: 400; font-size: 0.8rem; }
+.card-desc { color: var(--text-dim); font-size: 0.92rem; line-height: 1.55; margin-bottom: 14px; }
+
+.why { margin-bottom: 16px; }
+.why h5 {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--blue-400); margin-bottom: 7px;
+}
+.why ul { list-style: none; }
+.why li {
+  color: var(--text-dim); font-size: 0.87rem; line-height: 1.5;
+  padding-left: 18px; position: relative; margin-bottom: 3px;
+}
+.why li::before { content: "✦"; position: absolute; left: 0; color: var(--blue-400); font-size: 0.7rem; top: 3px; }
+
+.imdb-btn {
+  margin-top: auto;
+  display: block; text-align: center; text-decoration: none;
+  font-family: "Sora", sans-serif; font-weight: 600; font-size: 0.9rem;
+  color: var(--blue-200);
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(56, 189, 248, 0.07);
+  padding: 11px; border-radius: 12px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.imdb-btn:hover { background: linear-gradient(135deg, var(--blue-300), var(--blue-500)); color: #03121d; border-color: transparent; }
+
+/* not found */
+.notfound {
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 46px 24px;
+  backdrop-filter: blur(12px);
+}
+.notfound h2 { margin-bottom: 10px; font-size: 1.4rem; }
+.notfound p { color: var(--text-dim); margin-bottom: 18px; }
+.suggest-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+
+/* footer */
+footer { position: relative; z-index: 1; text-align: center; padding: 30px 20px 40px; color: var(--text-dim); font-size: 0.85rem; }
+footer a { color: var(--blue-300); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* reveal animation */
+.reveal { animation: rise 0.45s ease both; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+  </style>
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🎬&lt;/text&gt;&lt;/svg&gt;" />
+</head>
+<body>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <header class="topbar">
+    <div class="logo"><span class="logo-mark">▶</span> NextWatch</div>
+    <span class="topbar-note">Powered by people who love a good story</span>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <h1>Find your <span class="accent">next favorite</span><br />movie or series</h1>
+      <p class="sub">Type something you loved. We'll look at its style, feeling, story,
+        cast and director — then pick what to watch next. Every pick links to IMDb.</p>
+
+      <div class="search-wrap">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="search-input" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Try &quot;Inception&quot; or &quot;Breaking Bad&quot;..." />
+          <button id="search-btn" class="go-btn">Find</button>
+        </div>
+        <div id="autocomplete" class="autocomplete"></div>
+      </div>
+
+      <div class="popular">
+        <span class="popular-label">Popular right now:</span>
+        <button class="chip chip-suggest" data-title="Oppenheimer">Oppenheimer</button>
+        <button class="chip chip-suggest" data-title="The Last of Us">The Last of Us</button>
+        <button class="chip chip-suggest" data-title="Dune">Dune</button>
+        <button class="chip chip-suggest" data-title="Wednesday">Wednesday</button>
+        <button class="chip chip-suggest" data-title="John Wick">John Wick</button>
+      </div>
+
+      <div class="how">
+        <div class="how-step"><span class="how-num">1</span><p><strong>Type a title</strong><br />A movie or a series you enjoyed</p></div>
+        <div class="how-step"><span class="how-num">2</span><p><strong>We read its DNA</strong><br />Style, feeling, story, cast &amp; director</p></div>
+        <div class="how-step"><span class="how-num">3</span><p><strong>Get your picks</strong><br />Movies for movies, series for series</p></div>
+      </div>
+    </section>
+
+    <section id="results" class="results"></section>
+  </main>
+
+  <footer>
+    <p>NextWatch · Ratings and title pages from <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a></p>
+  </footer>
+
+  <script>
+// NextWatch — movie database
+// Fields: t=title, y=year, g=genres, tone=feel, topic=what it's about,
+// cast=main actors, dir=director, r=IMDb rating, imdb=IMDb id, d=short description
+const MOVIES = [
+{t:"The Shawshank Redemption",y:1994,g:["Drama"],tone:["Emotional","Inspiring","Slow-burn"],topic:["Prison","Friendship","Hope"],cast:["Tim Robbins","Morgan Freeman"],dir:"Frank Darabont",r:9.3,imdb:"tt0111161",d:"Two men build a deep friendship over years inside a prison."},
+{t:"The Godfather",y:1972,g:["Crime","Drama"],tone:["Dark","Epic","Slow-burn"],topic:["Crime","Family","Power"],cast:["Marlon Brando","Al Pacino"],dir:"Francis Ford Coppola",r:9.2,imdb:"tt0068646",d:"A mafia family's youngest son slowly takes over the family business."},
+{t:"The Godfather Part II",y:1974,g:["Crime","Drama"],tone:["Dark","Epic","Slow-burn"],topic:["Crime","Family","Power"],cast:["Al Pacino","Robert De Niro"],dir:"Francis Ford Coppola",r:9.0,imdb:"tt0071562",d:"The story of a crime family's past and present, told side by side."},
+{t:"The Dark Knight",y:2008,g:["Action","Crime","Thriller"],tone:["Dark","Tense","Epic"],topic:["Superheroes","Crime","Justice"],cast:["Christian Bale","Heath Ledger"],dir:"Christopher Nolan",r:9.0,imdb:"tt0468569",d:"Batman faces the Joker, a villain who wants to watch the city burn."},
+{t:"Pulp Fiction",y:1994,g:["Crime","Drama"],tone:["Cool","Dark","Funny"],topic:["Crime","Violence","Fate"],cast:["John Travolta","Samuel L. Jackson","Uma Thurman"],dir:"Quentin Tarantino",r:8.9,imdb:"tt0110912",d:"Several crime stories in Los Angeles cross paths in surprising ways."},
+{t:"Fight Club",y:1999,g:["Drama","Thriller"],tone:["Dark","Mind-bending","Stylish"],topic:["Identity","Rebellion","Money"],cast:["Brad Pitt","Edward Norton"],dir:"David Fincher",r:8.8,imdb:"tt0137523",d:"A tired office worker and a soap maker start a secret fighting club."},
+{t:"Forrest Gump",y:1994,g:["Drama","Romance"],tone:["Heartwarming","Emotional","Feel-good"],topic:["Love","History","Destiny"],cast:["Tom Hanks","Robin Wright"],dir:"Robert Zemeckis",r:8.8,imdb:"tt0109830",d:"A kind, simple man accidentally becomes part of history's biggest moments."},
+{t:"Inception",y:2010,g:["Sci-Fi","Action","Thriller"],tone:["Mind-bending","Tense","Epic"],topic:["Dreams","Heists","Reality"],cast:["Leonardo DiCaprio","Tom Hardy","Joseph Gordon-Levitt"],dir:"Christopher Nolan",r:8.8,imdb:"tt1375666",d:"A thief who steals secrets from dreams takes on one last impossible job."},
+{t:"The Matrix",y:1999,g:["Sci-Fi","Action"],tone:["Mind-bending","Cool","Stylish"],topic:["Reality","Technology","Rebellion"],cast:["Keanu Reeves","Laurence Fishburne"],dir:"The Wachowskis",r:8.7,imdb:"tt0133093",d:"A hacker learns the world he lives in is not real."},
+{t:"Interstellar",y:2014,g:["Sci-Fi","Drama","Adventure"],tone:["Epic","Emotional","Mind-bending"],topic:["Space","Family","Survival"],cast:["Matthew McConaughey","Anne Hathaway"],dir:"Christopher Nolan",r:8.7,imdb:"tt0816692",d:"A father travels through space to find a new home for humanity."},
+{t:"Se7en",y:1995,g:["Crime","Thriller","Mystery"],tone:["Dark","Tense","Gritty"],topic:["Serial killers","Crime","Justice"],cast:["Brad Pitt","Morgan Freeman"],dir:"David Fincher",r:8.6,imdb:"tt0114369",d:"Two detectives hunt a killer who picks victims by the seven deadly sins."},
+{t:"The Silence of the Lambs",y:1991,g:["Crime","Thriller","Horror"],tone:["Dark","Tense","Scary"],topic:["Serial killers","Mystery","Psychology"],cast:["Jodie Foster","Anthony Hopkins"],dir:"Jonathan Demme",r:8.6,imdb:"tt0102926",d:"A young FBI agent asks a brilliant imprisoned killer for help catching another."},
+{t:"Gladiator",y:2000,g:["Action","Drama","History"],tone:["Epic","Emotional","Violent"],topic:["Revenge","Power","History"],cast:["Russell Crowe","Joaquin Phoenix"],dir:"Ridley Scott",r:8.5,imdb:"tt0172495",d:"A betrayed Roman general fights his way back as a gladiator to take revenge."},
+{t:"Titanic",y:1997,g:["Romance","Drama"],tone:["Emotional","Epic","Sad"],topic:["Love","Disaster","Class"],cast:["Leonardo DiCaprio","Kate Winslet"],dir:"James Cameron",r:7.9,imdb:"tt0120338",d:"A rich girl and a poor artist fall in love on a doomed ship."},
+{t:"Avatar",y:2009,g:["Sci-Fi","Adventure","Action"],tone:["Epic","Magical","Adventurous"],topic:["Nature","War","Other worlds"],cast:["Sam Worthington","Zoe Saldana"],dir:"James Cameron",r:7.9,imdb:"tt0499549",d:"A soldier on an alien world must choose which side he's on."},
+{t:"Avengers: Endgame",y:2019,g:["Action","Sci-Fi","Adventure"],tone:["Epic","Emotional","Action-packed"],topic:["Superheroes","Time travel","Sacrifice"],cast:["Robert Downey Jr.","Chris Evans","Scarlett Johansson"],dir:"Anthony & Joe Russo",r:8.4,imdb:"tt4154796",d:"The Avengers attempt one final mission to undo a universe-wide tragedy."},
+{t:"Parasite",y:2019,g:["Thriller","Drama"],tone:["Dark","Tense","Funny"],topic:["Class","Family","Money"],cast:["Song Kang-ho","Choi Woo-shik"],dir:"Bong Joon-ho",r:8.5,imdb:"tt6751520",d:"A poor family slowly cons its way into working for a rich one."},
+{t:"Joker",y:2019,g:["Crime","Drama","Thriller"],tone:["Dark","Gritty","Sad"],topic:["Mental health","Society","Villains"],cast:["Joaquin Phoenix","Robert De Niro"],dir:"Todd Phillips",r:8.4,imdb:"tt7286456",d:"A struggling comedian slowly transforms into a dangerous icon."},
+{t:"Whiplash",y:2014,g:["Drama","Musical"],tone:["Tense","Inspiring","Gritty"],topic:["Music","Ambition","Obsession"],cast:["Miles Teller","J.K. Simmons"],dir:"Damien Chazelle",r:8.5,imdb:"tt2582802",d:"A young drummer is pushed to his limits by a terrifying teacher."},
+{t:"La La Land",y:2016,g:["Romance","Musical","Drama"],tone:["Romantic","Stylish","Bittersweet"],topic:["Love","Music","Dreams"],cast:["Ryan Gosling","Emma Stone"],dir:"Damien Chazelle",r:8.0,imdb:"tt3783958",d:"A musician and an actress chase love and big dreams in Los Angeles."},
+{t:"The Wolf of Wall Street",y:2013,g:["Comedy","Crime","Drama"],tone:["Funny","Wild","Stylish"],topic:["Money","Crime","Excess"],cast:["Leonardo DiCaprio","Jonah Hill","Margot Robbie"],dir:"Martin Scorsese",r:8.2,imdb:"tt0993846",d:"The wild true story of a stockbroker's rise and crash."},
+{t:"Django Unchained",y:2012,g:["Western","Drama","Action"],tone:["Violent","Cool","Funny"],topic:["Revenge","Slavery","Justice"],cast:["Jamie Foxx","Christoph Waltz","Leonardo DiCaprio"],dir:"Quentin Tarantino",r:8.5,imdb:"tt1853728",d:"A freed man teams up with a bounty hunter to rescue his wife."},
+{t:"Inglourious Basterds",y:2009,g:["War","Drama","Action"],tone:["Tense","Violent","Funny"],topic:["War","Revenge","History"],cast:["Brad Pitt","Christoph Waltz"],dir:"Quentin Tarantino",r:8.4,imdb:"tt0361748",d:"A secret plan to take down Nazi leaders unfolds in occupied France."},
+{t:"Goodfellas",y:1990,g:["Crime","Drama"],tone:["Gritty","Cool","Violent"],topic:["Crime","Loyalty","Money"],cast:["Ray Liotta","Robert De Niro","Joe Pesci"],dir:"Martin Scorsese",r:8.7,imdb:"tt0099685",d:"The rise and fall of a young man inside the mafia."},
+{t:"The Departed",y:2006,g:["Crime","Thriller","Drama"],tone:["Tense","Gritty","Dark"],topic:["Crime","Undercover","Loyalty"],cast:["Leonardo DiCaprio","Matt Damon","Jack Nicholson"],dir:"Martin Scorsese",r:8.5,imdb:"tt0407887",d:"A cop inside the mob and a mole inside the police hunt each other."},
+{t:"Shutter Island",y:2010,g:["Thriller","Mystery"],tone:["Dark","Mind-bending","Tense"],topic:["Mystery","Mental health","Identity"],cast:["Leonardo DiCaprio","Mark Ruffalo"],dir:"Martin Scorsese",r:8.2,imdb:"tt1130884",d:"A detective investigates a disappearance at a hospital for the criminally insane."},
+{t:"The Prestige",y:2006,g:["Thriller","Drama","Mystery"],tone:["Dark","Mind-bending","Stylish"],topic:["Obsession","Magic","Rivalry"],cast:["Hugh Jackman","Christian Bale","Scarlett Johansson"],dir:"Christopher Nolan",r:8.5,imdb:"tt0482571",d:"Two magicians push a rivalry to dangerous extremes."},
+{t:"Memento",y:2000,g:["Thriller","Mystery"],tone:["Mind-bending","Dark","Tense"],topic:["Memory","Revenge","Identity"],cast:["Guy Pearce","Carrie-Anne Moss"],dir:"Christopher Nolan",r:8.4,imdb:"tt0209144",d:"A man who can't make new memories hunts his wife's killer."},
+{t:"Dunkirk",y:2017,g:["War","Action","History"],tone:["Tense","Epic","Gritty"],topic:["War","Survival","History"],cast:["Fionn Whitehead","Tom Hardy"],dir:"Christopher Nolan",r:7.8,imdb:"tt5013056",d:"Soldiers fight to survive a desperate evacuation in World War II."},
+{t:"Oppenheimer",y:2023,g:["Biography","Drama","History"],tone:["Tense","Epic","Dark"],topic:["Science","War","History"],cast:["Cillian Murphy","Emily Blunt","Robert Downey Jr."],dir:"Christopher Nolan",r:8.3,imdb:"tt15398776",d:"The story of the man who built the atomic bomb, and what it cost him."},
+{t:"Dune",y:2021,g:["Sci-Fi","Adventure","Drama"],tone:["Epic","Slow-burn","Stylish"],topic:["Space","Power","Destiny"],cast:["Timothée Chalamet","Zendaya","Rebecca Ferguson"],dir:"Denis Villeneuve",r:8.0,imdb:"tt1160419",d:"A young heir is pulled into a war over a desert planet's precious resource."},
+{t:"Dune: Part Two",y:2024,g:["Sci-Fi","Adventure","Action"],tone:["Epic","Dark","Stylish"],topic:["Space","Power","Revenge"],cast:["Timothée Chalamet","Zendaya","Austin Butler"],dir:"Denis Villeneuve",r:8.5,imdb:"tt15239678",d:"Paul joins the desert people to strike back against his family's enemies."},
+{t:"Blade Runner 2049",y:2017,g:["Sci-Fi","Thriller","Mystery"],tone:["Slow-burn","Stylish","Dark"],topic:["Technology","Identity","Future"],cast:["Ryan Gosling","Harrison Ford","Ana de Armas"],dir:"Denis Villeneuve",r:8.0,imdb:"tt1856101",d:"A future detective uncovers a secret that could change what it means to be human."},
+{t:"Arrival",y:2016,g:["Sci-Fi","Drama","Mystery"],tone:["Slow-burn","Emotional","Mind-bending"],topic:["Aliens","Language","Time"],cast:["Amy Adams","Jeremy Renner"],dir:"Denis Villeneuve",r:7.9,imdb:"tt2543164",d:"A language expert must learn to talk with aliens before war breaks out."},
+{t:"The Martian",y:2015,g:["Sci-Fi","Adventure","Drama"],tone:["Feel-good","Funny","Inspiring"],topic:["Space","Survival","Science"],cast:["Matt Damon","Jessica Chastain"],dir:"Ridley Scott",r:8.0,imdb:"tt3659388",d:"An astronaut stranded on Mars uses science and humor to stay alive."},
+{t:"Gravity",y:2013,g:["Sci-Fi","Thriller","Drama"],tone:["Tense","Beautiful","Emotional"],topic:["Space","Survival","Loss"],cast:["Sandra Bullock","George Clooney"],dir:"Alfonso Cuarón",r:7.7,imdb:"tt1454468",d:"An astronaut fights to get home after disaster strikes in orbit."},
+{t:"Mad Max: Fury Road",y:2015,g:["Action","Sci-Fi","Adventure"],tone:["Action-packed","Wild","Gritty"],topic:["Survival","Rebellion","Desert"],cast:["Tom Hardy","Charlize Theron"],dir:"George Miller",r:8.1,imdb:"tt1392190",d:"One long, spectacular chase across a wasteland to escape a tyrant."},
+{t:"John Wick",y:2014,g:["Action","Thriller","Crime"],tone:["Action-packed","Cool","Stylish"],topic:["Revenge","Assassins","Crime"],cast:["Keanu Reeves","Willem Dafoe"],dir:"Chad Stahelski",r:7.4,imdb:"tt2911666",d:"A retired hitman goes back to work after losing the last thing he loved."},
+{t:"Gone Girl",y:2014,g:["Thriller","Mystery","Drama"],tone:["Dark","Tense","Twisty"],topic:["Marriage","Media","Mystery"],cast:["Ben Affleck","Rosamund Pike"],dir:"David Fincher",r:8.1,imdb:"tt2267998",d:"A wife vanishes and her husband becomes the prime suspect."},
+{t:"The Social Network",y:2010,g:["Biography","Drama"],tone:["Sharp","Stylish","Tense"],topic:["Technology","Ambition","Friendship"],cast:["Jesse Eisenberg","Andrew Garfield"],dir:"David Fincher",r:7.8,imdb:"tt1285016",d:"The messy story of how Facebook was born and friendships broke."},
+{t:"Zodiac",y:2007,g:["Crime","Thriller","Mystery"],tone:["Slow-burn","Dark","Tense"],topic:["Serial killers","Obsession","Journalism"],cast:["Jake Gyllenhaal","Robert Downey Jr.","Mark Ruffalo"],dir:"David Fincher",r:7.7,imdb:"tt0443706",d:"Reporters and detectives obsess over an uncatchable killer."},
+{t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama","Adventure"],tone:["Quirky","Stylish","Funny"],topic:["Friendship","Crime","Nostalgia"],cast:["Ralph Fiennes","Tony Revolori"],dir:"Wes Anderson",r:8.1,imdb:"tt2278388",d:"A legendary hotel concierge and his young helper get caught in a caper."},
+{t:"Get Out",y:2017,g:["Horror","Thriller","Mystery"],tone:["Scary","Tense","Smart"],topic:["Racism","Family","Secrets"],cast:["Daniel Kaluuya","Allison Williams"],dir:"Jordan Peele",r:7.8,imdb:"tt5052448",d:"Meeting the girlfriend's parents turns into a nightmare with a dark secret."},
+{t:"Us",y:2019,g:["Horror","Thriller"],tone:["Scary","Tense","Mind-bending"],topic:["Identity","Family","Doubles"],cast:["Lupita Nyong'o","Winston Duke"],dir:"Jordan Peele",r:6.8,imdb:"tt6857112",d:"A family is attacked by strangers who look exactly like them."},
+{t:"Hereditary",y:2018,g:["Horror","Drama","Mystery"],tone:["Scary","Dark","Disturbing"],topic:["Family","Grief","Cults"],cast:["Toni Collette","Alex Wolff"],dir:"Ari Aster",r:7.3,imdb:"tt7784604",d:"After a grandmother's death, a family unravels in terrifying ways."},
+{t:"Midsommar",y:2019,g:["Horror","Drama","Mystery"],tone:["Disturbing","Slow-burn","Beautiful"],topic:["Cults","Grief","Relationships"],cast:["Florence Pugh","Jack Reynor"],dir:"Ari Aster",r:7.1,imdb:"tt8772262",d:"A grieving student joins a sunny festival that hides something sinister."},
+{t:"The Conjuring",y:2013,g:["Horror","Mystery","Thriller"],tone:["Scary","Tense","Dark"],topic:["Ghosts","Family","True story"],cast:["Vera Farmiga","Patrick Wilson"],dir:"James Wan",r:7.5,imdb:"tt1457767",d:"Paranormal investigators help a family haunted by a dark presence."},
+{t:"It",y:2017,g:["Horror","Thriller"],tone:["Scary","Emotional","Adventurous"],topic:["Monsters","Friendship","Growing up"],cast:["Bill Skarsgård","Finn Wolfhard","Sophia Lillis"],dir:"Andy Muschietti",r:7.3,imdb:"tt1396484",d:"Kids band together against an evil clown that feeds on fear."},
+{t:"A Quiet Place",y:2018,g:["Horror","Sci-Fi","Thriller"],tone:["Tense","Scary","Emotional"],topic:["Survival","Family","Monsters"],cast:["Emily Blunt","John Krasinski"],dir:"John Krasinski",r:7.5,imdb:"tt6644200",d:"A family must live in total silence to hide from deadly creatures."},
+{t:"The Sixth Sense",y:1999,g:["Thriller","Mystery","Drama"],tone:["Mind-bending","Emotional","Scary"],topic:["Ghosts","Childhood","Secrets"],cast:["Bruce Willis","Haley Joel Osment"],dir:"M. Night Shyamalan",r:8.2,imdb:"tt0167404",d:"A child psychologist helps a boy who says he sees dead people."},
+{t:"Spirited Away",y:2001,g:["Animation","Fantasy","Adventure"],tone:["Magical","Heartwarming","Beautiful"],topic:["Growing up","Magic","Courage"],cast:["Rumi Hiiragi","Miyu Irino"],dir:"Hayao Miyazaki",r:8.6,imdb:"tt0245429",d:"A girl must work in a magical bathhouse to save her parents."},
+{t:"Howl's Moving Castle",y:2004,g:["Animation","Fantasy","Romance"],tone:["Magical","Heartwarming","Beautiful"],topic:["Magic","Love","War"],cast:["Chieko Baisho","Takuya Kimura"],dir:"Hayao Miyazaki",r:8.2,imdb:"tt0347149",d:"A cursed young woman finds refuge in a wizard's walking castle."},
+{t:"Princess Mononoke",y:1997,g:["Animation","Fantasy","Adventure"],tone:["Epic","Magical","Dark"],topic:["Nature","War","Balance"],cast:["Yoji Matsuda","Yuriko Ishida"],dir:"Hayao Miyazaki",r:8.3,imdb:"tt0119698",d:"A young warrior stands between humans and the spirits of the forest."},
+{t:"Your Name",y:2016,g:["Animation","Romance","Fantasy"],tone:["Emotional","Magical","Romantic"],topic:["Love","Time","Fate"],cast:["Ryunosuke Kamiki","Mone Kamishiraishi"],dir:"Makoto Shinkai",r:8.4,imdb:"tt5311514",d:"Two strangers mysteriously swap bodies and race to find each other."},
+{t:"Akira",y:1988,g:["Animation","Sci-Fi","Action"],tone:["Dark","Wild","Stylish"],topic:["Technology","Power","Future"],cast:["Mitsuo Iwata","Nozomu Sasaki"],dir:"Katsuhiro Otomo",r:8.0,imdb:"tt0094625",d:"In a neon future city, a biker gains terrifying powers."},
+{t:"Coco",y:2017,g:["Animation","Family","Musical"],tone:["Heartwarming","Emotional","Magical"],topic:["Family","Music","Memory"],cast:["Anthony Gonzalez","Gael García Bernal"],dir:"Lee Unkrich",r:8.4,imdb:"tt2380307",d:"A boy travels to the Land of the Dead to uncover his family's story."},
+{t:"Inside Out",y:2015,g:["Animation","Family","Comedy"],tone:["Heartwarming","Funny","Emotional"],topic:["Emotions","Growing up","Family"],cast:["Amy Poehler","Phyllis Smith"],dir:"Pete Docter",r:8.1,imdb:"tt2096673",d:"The feelings inside a girl's head go on an adventure to save her."},
+{t:"Up",y:2009,g:["Animation","Adventure","Family"],tone:["Heartwarming","Emotional","Adventurous"],topic:["Adventure","Loss","Friendship"],cast:["Ed Asner","Jordan Nagai"],dir:"Pete Docter",r:8.3,imdb:"tt1049413",d:"An old man ties balloons to his house and flies off on an adventure."},
+{t:"WALL-E",y:2008,g:["Animation","Sci-Fi","Family"],tone:["Heartwarming","Beautiful","Quirky"],topic:["Robots","Love","Environment"],cast:["Ben Burtt","Elissa Knight"],dir:"Andrew Stanton",r:8.4,imdb:"tt0910970",d:"A lonely cleaning robot falls in love and follows her into space."},
+{t:"Toy Story",y:1995,g:["Animation","Family","Comedy"],tone:["Feel-good","Funny","Heartwarming"],topic:["Friendship","Toys","Jealousy"],cast:["Tom Hanks","Tim Allen"],dir:"John Lasseter",r:8.3,imdb:"tt0114709",d:"A cowboy toy's world changes when a shiny space ranger arrives."},
+{t:"Finding Nemo",y:2003,g:["Animation","Family","Adventure"],tone:["Heartwarming","Funny","Adventurous"],topic:["Family","Ocean","Courage"],cast:["Albert Brooks","Ellen DeGeneres"],dir:"Andrew Stanton",r:8.2,imdb:"tt0266543",d:"A worried fish dad crosses the ocean to find his lost son."},
+{t:"Spider-Man: Into the Spider-Verse",y:2018,g:["Animation","Action","Adventure"],tone:["Stylish","Funny","Inspiring"],topic:["Superheroes","Identity","Growing up"],cast:["Shameik Moore","Jake Johnson"],dir:"Ramsey, Persichetti & Rothman",r:8.4,imdb:"tt4633694",d:"A teen becomes Spider-Man and meets others just like him."},
+{t:"The Lion King",y:1994,g:["Animation","Family","Drama"],tone:["Epic","Emotional","Heartwarming"],topic:["Family","Destiny","Courage"],cast:["Matthew Broderick","James Earl Jones"],dir:"Allers & Minkoff",r:8.5,imdb:"tt0110357",d:"A lion cub runs from his past before returning to claim his place as king."},
+{t:"The Lord of the Rings: The Fellowship of the Ring",y:2001,g:["Fantasy","Adventure","Action"],tone:["Epic","Magical","Adventurous"],topic:["Magic","Friendship","Good vs evil"],cast:["Elijah Wood","Ian McKellen","Viggo Mortensen"],dir:"Peter Jackson",r:8.9,imdb:"tt0120737",d:"A small hobbit begins a huge journey to destroy an evil ring."},
+{t:"The Lord of the Rings: The Return of the King",y:2003,g:["Fantasy","Adventure","Action"],tone:["Epic","Emotional","Magical"],topic:["Magic","War","Good vs evil"],cast:["Elijah Wood","Ian McKellen","Viggo Mortensen"],dir:"Peter Jackson",r:9.0,imdb:"tt0167260",d:"The final battle for Middle-earth as the ring nears the fire."},
+{t:"Harry Potter and the Sorcerer's Stone",y:2001,g:["Fantasy","Adventure","Family"],tone:["Magical","Adventurous","Heartwarming"],topic:["Magic","School","Friendship"],cast:["Daniel Radcliffe","Emma Watson","Rupert Grint"],dir:"Chris Columbus",r:7.7,imdb:"tt0241527",d:"An orphan discovers he's a wizard and joins a magical school."},
+{t:"Star Wars: A New Hope",y:1977,g:["Sci-Fi","Adventure","Action"],tone:["Epic","Adventurous","Feel-good"],topic:["Space","Rebellion","Destiny"],cast:["Mark Hamill","Harrison Ford","Carrie Fisher"],dir:"George Lucas",r:8.6,imdb:"tt0076759",d:"A farm boy joins a rebellion to save a princess and the galaxy."},
+{t:"Star Wars: The Empire Strikes Back",y:1980,g:["Sci-Fi","Adventure","Action"],tone:["Epic","Dark","Adventurous"],topic:["Space","Rebellion","Family"],cast:["Mark Hamill","Harrison Ford","Carrie Fisher"],dir:"Irvin Kershner",r:8.7,imdb:"tt0080684",d:"The rebels are on the run, and a shocking family secret is revealed."},
+{t:"Jurassic Park",y:1993,g:["Adventure","Sci-Fi","Thriller"],tone:["Adventurous","Tense","Epic"],topic:["Dinosaurs","Science","Survival"],cast:["Sam Neill","Laura Dern","Jeff Goldblum"],dir:"Steven Spielberg",r:8.2,imdb:"tt0107290",d:"A dinosaur theme park goes very, very wrong."},
+{t:"Back to the Future",y:1985,g:["Sci-Fi","Adventure","Comedy"],tone:["Feel-good","Funny","Adventurous"],topic:["Time travel","Family","Friendship"],cast:["Michael J. Fox","Christopher Lloyd"],dir:"Robert Zemeckis",r:8.5,imdb:"tt0088763",d:"A teen accidentally drives a time machine into his parents' past."},
+{t:"Terminator 2: Judgment Day",y:1991,g:["Action","Sci-Fi","Thriller"],tone:["Action-packed","Epic","Tense"],topic:["Robots","Time travel","Survival"],cast:["Arnold Schwarzenegger","Linda Hamilton"],dir:"James Cameron",r:8.6,imdb:"tt0103064",d:"A reprogrammed machine protects a boy from a deadlier machine."},
+{t:"Alien",y:1979,g:["Horror","Sci-Fi","Thriller"],tone:["Scary","Tense","Dark"],topic:["Space","Monsters","Survival"],cast:["Sigourney Weaver","Tom Skerritt"],dir:"Ridley Scott",r:8.5,imdb:"tt0078748",d:"A cargo ship crew is hunted by a perfect killer in deep space."},
+{t:"Schindler's List",y:1993,g:["Biography","Drama","History"],tone:["Sad","Emotional","Dark"],topic:["War","History","Courage"],cast:["Liam Neeson","Ben Kingsley","Ralph Fiennes"],dir:"Steven Spielberg",r:9.0,imdb:"tt0108052",d:"A businessman risks everything to save lives during the Holocaust."},
+{t:"Saving Private Ryan",y:1998,g:["War","Drama","Action"],tone:["Gritty","Emotional","Tense"],topic:["War","Sacrifice","Brotherhood"],cast:["Tom Hanks","Matt Damon"],dir:"Steven Spielberg",r:8.6,imdb:"tt0120815",d:"Soldiers cross a war zone to bring one man home."},
+{t:"Catch Me If You Can",y:2002,g:["Biography","Crime","Drama"],tone:["Fun","Stylish","Feel-good"],topic:["Con artists","Crime","Cat and mouse"],cast:["Leonardo DiCaprio","Tom Hanks"],dir:"Steven Spielberg",r:8.1,imdb:"tt0264464",d:"A teenage con artist stays one step ahead of the FBI."},
+{t:"The Green Mile",y:1999,g:["Drama","Fantasy","Crime"],tone:["Emotional","Sad","Magical"],topic:["Prison","Miracles","Justice"],cast:["Tom Hanks","Michael Clarke Duncan"],dir:"Frank Darabont",r:8.6,imdb:"tt0120689",d:"A death-row guard meets a gentle giant with a miraculous gift."},
+{t:"The Truman Show",y:1998,g:["Drama","Comedy","Sci-Fi"],tone:["Mind-bending","Heartwarming","Quirky"],topic:["Reality","Media","Freedom"],cast:["Jim Carrey","Laura Linney"],dir:"Peter Weir",r:8.2,imdb:"tt0120382",d:"A man slowly discovers his whole life is a TV show."},
+{t:"Eternal Sunshine of the Spotless Mind",y:2004,g:["Romance","Drama","Sci-Fi"],tone:["Emotional","Mind-bending","Bittersweet"],topic:["Love","Memory","Loss"],cast:["Jim Carrey","Kate Winslet"],dir:"Michel Gondry",r:8.3,imdb:"tt0338013",d:"A couple erases each other from their memories, then regrets it."},
+{t:"Amélie",y:2001,g:["Romance","Comedy"],tone:["Quirky","Heartwarming","Magical"],topic:["Love","Kindness","Paris"],cast:["Audrey Tautou","Mathieu Kassovitz"],dir:"Jean-Pierre Jeunet",r:8.3,imdb:"tt0211915",d:"A shy Parisian secretly fixes the lives of everyone around her."},
+{t:"Oldboy",y:2003,g:["Thriller","Mystery","Action"],tone:["Dark","Violent","Twisty"],topic:["Revenge","Mystery","Obsession"],cast:["Choi Min-sik","Yoo Ji-tae"],dir:"Park Chan-wook",r:8.3,imdb:"tt0364569",d:"A man imprisoned for 15 years gets five days to find out why."},
+{t:"City of God",y:2002,g:["Crime","Drama"],tone:["Gritty","Violent","Stylish"],topic:["Crime","Poverty","Growing up"],cast:["Alexandre Rodrigues","Leandro Firmino"],dir:"Fernando Meirelles",r:8.6,imdb:"tt0317248",d:"Two boys in a violent Rio slum take very different paths."},
+{t:"The Intouchables",y:2011,g:["Comedy","Drama"],tone:["Feel-good","Heartwarming","Funny"],topic:["Friendship","Class","Disability"],cast:["François Cluzet","Omar Sy"],dir:"Toledano & Nakache",r:8.5,imdb:"tt1675434",d:"A wealthy quadriplegic and his caretaker form an unlikely friendship."},
+{t:"1917",y:2019,g:["War","Drama","Thriller"],tone:["Tense","Epic","Gritty"],topic:["War","Time pressure","Courage"],cast:["George MacKay","Dean-Charles Chapman"],dir:"Sam Mendes",r:8.2,imdb:"tt8579674",d:"Two soldiers race across enemy lines to stop a doomed attack."},
+{t:"Knives Out",y:2019,g:["Mystery","Comedy","Crime"],tone:["Fun","Twisty","Stylish"],topic:["Murder mystery","Family","Money"],cast:["Daniel Craig","Ana de Armas","Chris Evans"],dir:"Rian Johnson",r:7.9,imdb:"tt8946378",d:"A detective untangles a rich family's secrets after a suspicious death."},
+{t:"Everything Everywhere All at Once",y:2022,g:["Sci-Fi","Comedy","Drama"],tone:["Wild","Emotional","Mind-bending"],topic:["Family","Multiverse","Identity"],cast:["Michelle Yeoh","Ke Huy Quan"],dir:"Daniels",r:7.8,imdb:"tt6710474",d:"A laundromat owner must jump between universes to save her family."},
+{t:"Top Gun: Maverick",y:2022,g:["Action","Drama"],tone:["Action-packed","Feel-good","Epic"],topic:["Planes","Mentorship","Courage"],cast:["Tom Cruise","Miles Teller"],dir:"Joseph Kosinski",r:8.2,imdb:"tt1745960",d:"A veteran pilot trains a new generation for an impossible mission."},
+{t:"No Country for Old Men",y:2007,g:["Crime","Thriller","Drama"],tone:["Dark","Tense","Slow-burn"],topic:["Crime","Fate","Money"],cast:["Javier Bardem","Josh Brolin","Tommy Lee Jones"],dir:"Coen Brothers",r:8.2,imdb:"tt0477348",d:"A found bag of money puts a quiet man in a killer's path."},
+{t:"There Will Be Blood",y:2007,g:["Drama","History"],tone:["Dark","Slow-burn","Epic"],topic:["Greed","Oil","Obsession"],cast:["Daniel Day-Lewis","Paul Dano"],dir:"Paul Thomas Anderson",r:8.2,imdb:"tt0469494",d:"A ruthless oilman claws his way to wealth and loses his soul."},
+{t:"Casino Royale",y:2006,g:["Action","Thriller"],tone:["Cool","Stylish","Tense"],topic:["Spies","Cards","Betrayal"],cast:["Daniel Craig","Eva Green"],dir:"Martin Campbell",r:8.0,imdb:"tt0381061",d:"James Bond's first mission pits him against a banker to terrorists."},
+{t:"Skyfall",y:2012,g:["Action","Thriller"],tone:["Stylish","Dark","Cool"],topic:["Spies","Loyalty","Past"],cast:["Daniel Craig","Judi Dench","Javier Bardem"],dir:"Sam Mendes",r:7.8,imdb:"tt1074638",d:"Bond defends MI6 from a ghost of its own past."},
+{t:"Mission: Impossible - Fallout",y:2018,g:["Action","Thriller","Adventure"],tone:["Action-packed","Tense","Cool"],topic:["Spies","Stunts","Betrayal"],cast:["Tom Cruise","Henry Cavill"],dir:"Christopher McQuarrie",r:7.7,imdb:"tt4912910",d:"Ethan Hunt races to recover stolen plutonium before it's too late."},
+{t:"The Bourne Identity",y:2002,g:["Action","Thriller","Mystery"],tone:["Tense","Gritty","Cool"],topic:["Spies","Memory","Identity"],cast:["Matt Damon","Franka Potente"],dir:"Doug Liman",r:7.9,imdb:"tt0258463",d:"A man with no memory discovers he's a deadly trained agent."},
+{t:"Heat",y:1995,g:["Crime","Thriller","Action"],tone:["Cool","Tense","Gritty"],topic:["Heists","Cat and mouse","Obsession"],cast:["Al Pacino","Robert De Niro"],dir:"Michael Mann",r:8.3,imdb:"tt0113277",d:"A master thief and a driven detective circle each other in LA."},
+{t:"Drive",y:2011,g:["Crime","Drama","Thriller"],tone:["Stylish","Slow-burn","Violent"],topic:["Crime","Love","Loneliness"],cast:["Ryan Gosling","Carey Mulligan"],dir:"Nicolas Winding Refn",r:7.8,imdb:"tt0780504",d:"A quiet getaway driver falls for his neighbor and into trouble."},
+{t:"Nightcrawler",y:2014,g:["Crime","Thriller","Drama"],tone:["Dark","Creepy","Tense"],topic:["Media","Ambition","Obsession"],cast:["Jake Gyllenhaal","Rene Russo"],dir:"Dan Gilroy",r:7.8,imdb:"tt2872718",d:"A hustler films crime scenes at night, and crosses every line."},
+{t:"Prisoners",y:2013,g:["Crime","Thriller","Mystery"],tone:["Dark","Tense","Slow-burn"],topic:["Kidnapping","Justice","Desperation"],cast:["Hugh Jackman","Jake Gyllenhaal"],dir:"Denis Villeneuve",r:8.1,imdb:"tt1392214",d:"A desperate father takes the law into his own hands when his daughter vanishes."},
+{t:"The Big Short",y:2015,g:["Biography","Comedy","Drama"],tone:["Sharp","Funny","Smart"],topic:["Money","Crisis","True story"],cast:["Christian Bale","Steve Carell","Ryan Gosling"],dir:"Adam McKay",r:7.8,imdb:"tt1596363",d:"A few outsiders bet against the housing market before the 2008 crash."},
+{t:"Moneyball",y:2011,g:["Biography","Drama"],tone:["Smart","Inspiring","Feel-good"],topic:["Sports","Numbers","Underdogs"],cast:["Brad Pitt","Jonah Hill"],dir:"Bennett Miller",r:7.6,imdb:"tt1210166",d:"A baseball manager builds a winning team with math instead of money."},
+{t:"The Notebook",y:2004,g:["Romance","Drama"],tone:["Romantic","Emotional","Sad"],topic:["Love","Memory","Class"],cast:["Ryan Gosling","Rachel McAdams"],dir:"Nick Cassavetes",r:7.8,imdb:"tt0332280",d:"A summer love story told from the pages of an old notebook."},
+{t:"Pride & Prejudice",y:2005,g:["Romance","Drama"],tone:["Romantic","Beautiful","Feel-good"],topic:["Love","Class","Family"],cast:["Keira Knightley","Matthew Macfadyen"],dir:"Joe Wright",r:7.8,imdb:"tt0414387",d:"Sparks and pride clash between Elizabeth Bennet and Mr. Darcy."},
+{t:"About Time",y:2013,g:["Romance","Comedy","Sci-Fi"],tone:["Heartwarming","Feel-good","Emotional"],topic:["Love","Time travel","Family"],cast:["Domhnall Gleeson","Rachel McAdams"],dir:"Richard Curtis",r:7.8,imdb:"tt2194499",d:"A man who can travel in time learns what truly matters."},
+{t:"Crazy Rich Asians",y:2018,g:["Romance","Comedy"],tone:["Fun","Stylish","Feel-good"],topic:["Love","Family","Money"],cast:["Constance Wu","Henry Golding"],dir:"Jon M. Chu",r:6.9,imdb:"tt3104988",d:"Meeting the boyfriend's family turns out to mean meeting Singapore's richest."},
+{t:"Superbad",y:2007,g:["Comedy"],tone:["Funny","Wild","Heartwarming"],topic:["Friendship","School","Growing up"],cast:["Jonah Hill","Michael Cera","Emma Stone"],dir:"Greg Mottola",r:7.6,imdb:"tt0829482",d:"Two best friends chase one legendary night before graduation."},
+{t:"The Hangover",y:2009,g:["Comedy"],tone:["Funny","Wild"],topic:["Friendship","Party","Mystery"],cast:["Bradley Cooper","Zach Galifianakis","Ed Helms"],dir:"Todd Phillips",r:7.7,imdb:"tt1119646",d:"After a wild night in Vegas, the groom is missing and no one remembers why."},
+{t:"Step Brothers",y:2008,g:["Comedy"],tone:["Funny","Silly","Wild"],topic:["Family","Growing up","Friendship"],cast:["Will Ferrell","John C. Reilly"],dir:"Adam McKay",r:6.9,imdb:"tt0838283",d:"Two grown men become stepbrothers and act like children."},
+{t:"The Batman",y:2022,g:["Action","Crime","Mystery"],tone:["Dark","Gritty","Stylish"],topic:["Superheroes","Serial killers","Corruption"],cast:["Robert Pattinson","Zoë Kravitz"],dir:"Matt Reeves",r:7.8,imdb:"tt1877830",d:"A young Batman hunts a riddle-obsessed killer through a rotten city."},
+{t:"Spider-Man: No Way Home",y:2021,g:["Action","Adventure","Sci-Fi"],tone:["Fun","Emotional","Action-packed"],topic:["Superheroes","Multiverse","Sacrifice"],cast:["Tom Holland","Zendaya","Benedict Cumberbatch"],dir:"Jon Watts",r:8.2,imdb:"tt10872600",d:"A broken spell brings villains from other universes into Peter's world."},
+{t:"Guardians of the Galaxy",y:2014,g:["Action","Comedy","Sci-Fi"],tone:["Funny","Fun","Adventurous"],topic:["Space","Friendship","Superheroes"],cast:["Chris Pratt","Zoe Saldana"],dir:"James Gunn",r:8.0,imdb:"tt2015381",d:"A band of misfits accidentally becomes the galaxy's best hope."},
+{t:"Iron Man",y:2008,g:["Action","Sci-Fi","Adventure"],tone:["Fun","Cool","Action-packed"],topic:["Superheroes","Technology","Redemption"],cast:["Robert Downey Jr.","Gwyneth Paltrow"],dir:"Jon Favreau",r:7.9,imdb:"tt0371746",d:"A billionaire inventor builds a suit of armor and a new purpose."},
+{t:"Logan",y:2017,g:["Action","Drama","Sci-Fi"],tone:["Gritty","Sad","Violent"],topic:["Superheroes","Aging","Family"],cast:["Hugh Jackman","Patrick Stewart"],dir:"James Mangold",r:8.1,imdb:"tt3315342",d:"An aging Wolverine protects a young girl on one last road trip."},
+{t:"Deadpool",y:2016,g:["Action","Comedy"],tone:["Funny","Wild","Violent"],topic:["Superheroes","Revenge","Love"],cast:["Ryan Reynolds","Morena Baccarin"],dir:"Tim Miller",r:8.0,imdb:"tt1431045",d:"A wisecracking mercenary hunts the man who ruined his face."},
+{t:"Black Panther",y:2018,g:["Action","Adventure","Sci-Fi"],tone:["Epic","Stylish","Cool"],topic:["Superheroes","Power","Legacy"],cast:["Chadwick Boseman","Michael B. Jordan"],dir:"Ryan Coogler",r:7.3,imdb:"tt1825683",d:"A king must defend his hidden, high-tech nation from a challenger."},
+{t:"Requiem for a Dream",y:2000,g:["Drama"],tone:["Dark","Sad","Disturbing"],topic:["Drugs","Addiction","Dreams"],cast:["Ellen Burstyn","Jared Leto"],dir:"Darren Aronofsky",r:8.3,imdb:"tt0180093",d:"Four lives spiral as addiction takes everything from them."},
+{t:"Trainspotting",y:1996,g:["Drama"],tone:["Gritty","Dark","Funny"],topic:["Drugs","Friendship","Escape"],cast:["Ewan McGregor","Robert Carlyle"],dir:"Danny Boyle",r:8.1,imdb:"tt0117951",d:"Young friends in Edinburgh try to break free from heroin and each other."},
+{t:"Slumdog Millionaire",y:2008,g:["Drama","Romance"],tone:["Inspiring","Emotional","Feel-good"],topic:["Poverty","Love","Destiny"],cast:["Dev Patel","Freida Pinto"],dir:"Danny Boyle",r:8.0,imdb:"tt1010048",d:"A slum kid's life story explains how he aced a quiz show."},
+{t:"12 Years a Slave",y:2013,g:["Biography","Drama","History"],tone:["Sad","Emotional","Gritty"],topic:["Slavery","History","Survival"],cast:["Chiwetel Ejiofor","Michael Fassbender","Lupita Nyong'o"],dir:"Steve McQueen",r:8.1,imdb:"tt2024544",d:"A free man is kidnapped and sold into slavery in the American South."},
+{t:"Bohemian Rhapsody",y:2018,g:["Biography","Drama","Musical"],tone:["Feel-good","Emotional","Epic"],topic:["Music","Fame","Identity"],cast:["Rami Malek","Lucy Boynton"],dir:"Bryan Singer",r:7.9,imdb:"tt1727824",d:"The rise of Freddie Mercury and Queen, ending at Live Aid."},
+{t:"A Star Is Born",y:2018,g:["Romance","Drama","Musical"],tone:["Emotional","Romantic","Sad"],topic:["Music","Fame","Addiction"],cast:["Bradley Cooper","Lady Gaga"],dir:"Bradley Cooper",r:7.6,imdb:"tt1517451",d:"A fading star lifts a new one as his own light goes out."},
+{t:"The Greatest Showman",y:2017,g:["Musical","Drama","Biography"],tone:["Feel-good","Uplifting","Fun"],topic:["Music","Dreams","Fame"],cast:["Hugh Jackman","Zac Efron","Zendaya"],dir:"Michael Gracey",r:7.5,imdb:"tt1485796",d:"A dreamer builds a dazzling circus from nothing."},
+{t:"The Imitation Game",y:2014,g:["Biography","Drama","War"],tone:["Smart","Emotional","Tense"],topic:["Science","War","Secrets"],cast:["Benedict Cumberbatch","Keira Knightley"],dir:"Morten Tyldum",r:8.0,imdb:"tt2084970",d:"A genius races to crack the Nazi code while hiding his own secret."},
+{t:"A Beautiful Mind",y:2001,g:["Biography","Drama"],tone:["Emotional","Inspiring","Mind-bending"],topic:["Science","Mental health","Love"],cast:["Russell Crowe","Jennifer Connelly"],dir:"Ron Howard",r:8.2,imdb:"tt0268978",d:"A brilliant mathematician battles a brilliant, broken mind."},
+{t:"The Theory of Everything",y:2014,g:["Biography","Drama","Romance"],tone:["Emotional","Inspiring","Romantic"],topic:["Science","Love","Disability"],cast:["Eddie Redmayne","Felicity Jones"],dir:"James Marsh",r:7.7,imdb:"tt2980516",d:"Stephen Hawking's love story and fight against a cruel illness."},
+{t:"Split",y:2016,g:["Horror","Thriller"],tone:["Tense","Creepy","Dark"],topic:["Kidnapping","Mental health","Survival"],cast:["James McAvoy","Anya Taylor-Joy"],dir:"M. Night Shyamalan",r:7.3,imdb:"tt4972582",d:"Three girls are taken by a man with 23 personalities."}
+];
+
+// NextWatch — series database
+// Fields: t=title, y=year, g=genres, tone=feel, topic=what it's about,
+// cast=main actors, dir=creator, r=IMDb rating, imdb=IMDb id, d=short description
+const SERIES = [
+{t:"Breaking Bad",y:2008,g:["Crime","Drama","Thriller"],tone:["Dark","Tense","Gritty"],topic:["Drugs","Crime","Family"],cast:["Bryan Cranston","Aaron Paul"],dir:"Vince Gilligan",r:9.5,imdb:"tt0903747",d:"A chemistry teacher with cancer becomes a feared drug maker."},
+{t:"Better Call Saul",y:2015,g:["Crime","Drama"],tone:["Slow-burn","Dark","Smart"],topic:["Crime","Law","Identity"],cast:["Bob Odenkirk","Rhea Seehorn"],dir:"Vince Gilligan",r:9.0,imdb:"tt3032476",d:"How a hopeful small-time lawyer became the crooked Saul Goodman."},
+{t:"Game of Thrones",y:2011,g:["Fantasy","Drama","Action"],tone:["Epic","Dark","Violent"],topic:["Power","Family","Dragons"],cast:["Emilia Clarke","Kit Harington","Peter Dinklage"],dir:"Benioff & Weiss",r:9.2,imdb:"tt0944947",d:"Noble families fight and scheme for a throne while a bigger threat rises."},
+{t:"House of the Dragon",y:2022,g:["Fantasy","Drama","Action"],tone:["Epic","Dark","Tense"],topic:["Power","Family","Dragons"],cast:["Matt Smith","Emma D'Arcy"],dir:"Condal & Sapochnik",r:8.4,imdb:"tt11198330",d:"A ruling family tears itself apart over who inherits the throne."},
+{t:"Stranger Things",y:2016,g:["Sci-Fi","Horror","Drama"],tone:["Nostalgic","Scary","Adventurous"],topic:["Monsters","Friendship","Small town"],cast:["Millie Bobby Brown","Finn Wolfhard","Winona Ryder"],dir:"The Duffer Brothers",r:8.6,imdb:"tt4574334",d:"Kids in a small town face monsters from a dark parallel world."},
+{t:"The Wire",y:2002,g:["Crime","Drama","Thriller"],tone:["Gritty","Slow-burn","Smart"],topic:["Crime","Police","Politics"],cast:["Dominic West","Idris Elba"],dir:"David Simon",r:9.3,imdb:"tt0306414",d:"Cops and dealers in Baltimore, shown from every side of the street."},
+{t:"The Sopranos",y:1999,g:["Crime","Drama"],tone:["Dark","Smart","Funny"],topic:["Crime","Family","Mental health"],cast:["James Gandolfini","Edie Falco"],dir:"David Chase",r:9.2,imdb:"tt0141842",d:"A mob boss juggles his crime family and his actual family, with therapy."},
+{t:"Chernobyl",y:2019,g:["Drama","History","Thriller"],tone:["Dark","Tense","Sad"],topic:["Disaster","History","Truth"],cast:["Jared Harris","Stellan Skarsgård"],dir:"Craig Mazin",r:9.3,imdb:"tt7366338",d:"The terrifying true story of the nuclear disaster and its cover-up."},
+{t:"Band of Brothers",y:2001,g:["War","Drama","History"],tone:["Epic","Emotional","Gritty"],topic:["War","Brotherhood","History"],cast:["Damian Lewis","Ron Livingston"],dir:"Spielberg & Hanks",r:9.4,imdb:"tt0185906",d:"One company of soldiers, followed from training to the end of WWII."},
+{t:"Sherlock",y:2010,g:["Crime","Mystery","Drama"],tone:["Smart","Stylish","Fun"],topic:["Detectives","Mystery","Friendship"],cast:["Benedict Cumberbatch","Martin Freeman"],dir:"Moffat & Gatiss",r:9.1,imdb:"tt1475582",d:"A genius detective solves impossible cases in modern London."},
+{t:"True Detective",y:2014,g:["Crime","Drama","Mystery"],tone:["Dark","Slow-burn","Gritty"],topic:["Detectives","Serial killers","Obsession"],cast:["Matthew McConaughey","Woody Harrelson"],dir:"Nic Pizzolatto",r:8.9,imdb:"tt2356777",d:"Two haunted detectives chase a killer across decades."},
+{t:"Fargo",y:2014,g:["Crime","Drama","Thriller"],tone:["Dark","Quirky","Violent"],topic:["Crime","Small town","Fate"],cast:["Billy Bob Thornton","Martin Freeman"],dir:"Noah Hawley",r:8.9,imdb:"tt2802850",d:"Ordinary people make terrible choices in snowy small-town crimes."},
+{t:"Mindhunter",y:2017,g:["Crime","Drama","Thriller"],tone:["Dark","Slow-burn","Creepy"],topic:["Serial killers","Psychology","FBI"],cast:["Jonathan Groff","Holt McCallany"],dir:"Joe Penhall",r:8.6,imdb:"tt5290382",d:"FBI agents interview serial killers to learn how they think."},
+{t:"Narcos",y:2015,g:["Crime","Drama","Biography"],tone:["Gritty","Tense","Violent"],topic:["Drugs","Crime","True story"],cast:["Wagner Moura","Pedro Pascal"],dir:"Chris Brancato",r:8.8,imdb:"tt2707408",d:"The hunt for Pablo Escobar and the cocaine empire he built."},
+{t:"Peaky Blinders",y:2013,g:["Crime","Drama"],tone:["Stylish","Dark","Cool"],topic:["Crime","Family","Ambition"],cast:["Cillian Murphy","Tom Hardy"],dir:"Steven Knight",r:8.8,imdb:"tt2442560",d:"A razor-sharp gangster family rises through 1920s England."},
+{t:"Money Heist",y:2017,g:["Crime","Thriller","Action"],tone:["Tense","Twisty","Stylish"],topic:["Heists","Rebellion","Loyalty"],cast:["Úrsula Corberó","Álvaro Morte"],dir:"Álex Pina",r:8.2,imdb:"tt6468322",d:"A mastermind leads a crew in red jumpsuits through giant heists."},
+{t:"Squid Game",y:2021,g:["Thriller","Drama","Action"],tone:["Dark","Tense","Violent"],topic:["Survival","Money","Games"],cast:["Lee Jung-jae","Park Hae-soo"],dir:"Hwang Dong-hyuk",r:8.0,imdb:"tt10919420",d:"Desperate people play deadly children's games for a fortune."},
+{t:"Dark",y:2017,g:["Sci-Fi","Mystery","Drama"],tone:["Dark","Mind-bending","Slow-burn"],topic:["Time travel","Family","Small town"],cast:["Louis Hofmann","Lisa Vicari"],dir:"Baran bo Odar & Jantje Friese",r:8.7,imdb:"tt5753856",d:"Missing children reveal a town tangled in time travel across generations."},
+{t:"Black Mirror",y:2011,g:["Sci-Fi","Drama","Thriller"],tone:["Dark","Mind-bending","Disturbing"],topic:["Technology","Society","Future"],cast:["Various cast"],dir:"Charlie Brooker",r:8.7,imdb:"tt2085059",d:"Standalone stories about technology twisting our lives."},
+{t:"Westworld",y:2016,g:["Sci-Fi","Drama","Mystery"],tone:["Mind-bending","Dark","Stylish"],topic:["Robots","Reality","Free will"],cast:["Evan Rachel Wood","Thandiwe Newton"],dir:"Jonathan Nolan & Lisa Joy",r:8.5,imdb:"tt0475784",d:"Robot hosts in a Wild West park begin to wake up."},
+{t:"The Crown",y:2016,g:["Drama","History","Biography"],tone:["Elegant","Slow-burn","Emotional"],topic:["Royalty","Politics","Family"],cast:["Claire Foy","Olivia Colman","Imelda Staunton"],dir:"Peter Morgan",r:8.6,imdb:"tt4786824",d:"The private struggles behind Queen Elizabeth II's public reign."},
+{t:"The Office",y:2005,g:["Comedy"],tone:["Funny","Heartwarming","Awkward"],topic:["Work","Friendship","Love"],cast:["Steve Carell","John Krasinski","Jenna Fischer"],dir:"Greg Daniels",r:9.0,imdb:"tt0386676",d:"A paper company's staff survives their clueless but lovable boss."},
+{t:"Friends",y:1994,g:["Comedy","Romance"],tone:["Funny","Feel-good","Heartwarming"],topic:["Friendship","Love","City life"],cast:["Jennifer Aniston","Courteney Cox","Matthew Perry"],dir:"Crane & Kauffman",r:8.9,imdb:"tt0108778",d:"Six friends in New York navigate life, love, and coffee."},
+{t:"How I Met Your Mother",y:2005,g:["Comedy","Romance"],tone:["Funny","Feel-good","Emotional"],topic:["Love","Friendship","City life"],cast:["Josh Radnor","Neil Patrick Harris","Cobie Smulders"],dir:"Bays & Thomas",r:8.3,imdb:"tt0460649",d:"A father tells his kids the long, funny story of meeting their mom."},
+{t:"The Big Bang Theory",y:2007,g:["Comedy","Romance"],tone:["Funny","Feel-good","Silly"],topic:["Science","Friendship","Love"],cast:["Jim Parsons","Johnny Galecki","Kaley Cuoco"],dir:"Lorre & Prady",r:8.2,imdb:"tt0898266",d:"Brilliant physicists who can't figure out ordinary life."},
+{t:"Brooklyn Nine-Nine",y:2013,g:["Comedy","Crime"],tone:["Funny","Feel-good","Silly"],topic:["Police","Friendship","Work"],cast:["Andy Samberg","Andre Braugher"],dir:"Goor & Schur",r:8.4,imdb:"tt2467372",d:"A goofy detective and his deadpan captain lead a lovable precinct."},
+{t:"Parks and Recreation",y:2009,g:["Comedy"],tone:["Funny","Feel-good","Heartwarming"],topic:["Politics","Friendship","Work"],cast:["Amy Poehler","Chris Pratt","Nick Offerman"],dir:"Daniels & Schur",r:8.6,imdb:"tt1266020",d:"A relentlessly upbeat official tries to improve her small town."},
+{t:"Seinfeld",y:1989,g:["Comedy"],tone:["Funny","Sharp","Quirky"],topic:["City life","Friendship","Nothing"],cast:["Jerry Seinfeld","Julia Louis-Dreyfus"],dir:"David & Seinfeld",r:8.9,imdb:"tt0098904",d:"The famous show about nothing — four friends and life's tiny absurdities."},
+{t:"Ted Lasso",y:2020,g:["Comedy","Drama"],tone:["Feel-good","Heartwarming","Funny"],topic:["Sports","Kindness","Team"],cast:["Jason Sudeikis","Hannah Waddingham"],dir:"Sudeikis & Lawrence",r:8.8,imdb:"tt10986410",d:"An American football coach wins over an English soccer club with kindness."},
+{t:"The Mandalorian",y:2019,g:["Sci-Fi","Action","Adventure"],tone:["Cool","Adventurous","Heartwarming"],topic:["Space","Bounty hunters","Found family"],cast:["Pedro Pascal","Grogu"],dir:"Jon Favreau",r:8.6,imdb:"tt8111088",d:"A lone bounty hunter protects a mysterious child across the galaxy."},
+{t:"Andor",y:2022,g:["Sci-Fi","Drama","Thriller"],tone:["Gritty","Slow-burn","Tense"],topic:["Rebellion","Space","Politics"],cast:["Diego Luna","Stellan Skarsgård"],dir:"Tony Gilroy",r:8.4,imdb:"tt9253284",d:"How an ordinary thief becomes a rebel against an empire."},
+{t:"Loki",y:2021,g:["Sci-Fi","Fantasy","Adventure"],tone:["Fun","Mind-bending","Stylish"],topic:["Time travel","Identity","Multiverse"],cast:["Tom Hiddleston","Owen Wilson"],dir:"Michael Waldron",r:8.2,imdb:"tt9140554",d:"The god of mischief is arrested by the police of time itself."},
+{t:"The Boys",y:2019,g:["Action","Sci-Fi","Comedy"],tone:["Violent","Dark","Funny"],topic:["Superheroes","Corruption","Revenge"],cast:["Karl Urban","Antony Starr"],dir:"Eric Kripke",r:8.7,imdb:"tt1190634",d:"What if superheroes were celebrities — and monsters? A crew fights back."},
+{t:"The Witcher",y:2019,g:["Fantasy","Action","Adventure"],tone:["Dark","Epic","Adventurous"],topic:["Monsters","Magic","Destiny"],cast:["Henry Cavill","Anya Chalotra"],dir:"Lauren Schmidt Hissrich",r:8.0,imdb:"tt5180504",d:"A monster hunter's fate ties him to a princess and a sorceress."},
+{t:"Vikings",y:2013,g:["Action","Drama","History"],tone:["Epic","Violent","Gritty"],topic:["History","Power","Exploration"],cast:["Travis Fimmel","Katheryn Winnick"],dir:"Michael Hirst",r:8.5,imdb:"tt2306299",d:"Legendary Viking Ragnar rises from farmer to fearless leader."},
+{t:"The Last of Us",y:2023,g:["Drama","Action","Horror"],tone:["Emotional","Gritty","Tense"],topic:["Survival","Found family","Zombies"],cast:["Pedro Pascal","Bella Ramsey"],dir:"Mazin & Druckmann",r:8.7,imdb:"tt3581920",d:"A smuggler escorts a special girl across a ruined America."},
+{t:"House of Cards",y:2013,g:["Drama","Thriller"],tone:["Dark","Smart","Cold"],topic:["Politics","Power","Betrayal"],cast:["Kevin Spacey","Robin Wright"],dir:"Beau Willimon",r:8.6,imdb:"tt1856010",d:"A ruthless politician will do anything to climb to the top."},
+{t:"Succession",y:2018,g:["Drama","Comedy"],tone:["Sharp","Dark","Funny"],topic:["Power","Family","Money"],cast:["Brian Cox","Jeremy Strong","Sarah Snook"],dir:"Jesse Armstrong",r:8.9,imdb:"tt7660850",d:"A media mogul's children fight viciously to inherit his empire."},
+{t:"Ozark",y:2017,g:["Crime","Drama","Thriller"],tone:["Dark","Tense","Cold"],topic:["Money","Crime","Family"],cast:["Jason Bateman","Laura Linney","Julia Garner"],dir:"Dubuque & Williams",r:8.5,imdb:"tt5071412",d:"A financial adviser moves his family to launder cartel money."},
+{t:"Dexter",y:2006,g:["Crime","Drama","Mystery"],tone:["Dark","Twisty","Cool"],topic:["Serial killers","Justice","Double life"],cast:["Michael C. Hall","Jennifer Carpenter"],dir:"James Manos Jr.",r:8.6,imdb:"tt0773262",d:"A forensic expert secretly kills the criminals who escape justice."},
+{t:"Prison Break",y:2005,g:["Action","Crime","Thriller"],tone:["Tense","Twisty","Action-packed"],topic:["Prison","Brotherhood","Escape"],cast:["Wentworth Miller","Dominic Purcell"],dir:"Paul Scheuring",r:8.3,imdb:"tt0455275",d:"A genius gets himself locked up to break his brother out."},
+{t:"Lost",y:2004,g:["Mystery","Sci-Fi","Drama"],tone:["Mind-bending","Adventurous","Emotional"],topic:["Survival","Mystery","Island"],cast:["Matthew Fox","Evangeline Lilly"],dir:"Abrams & Lindelof",r:8.3,imdb:"tt0411008",d:"Plane crash survivors discover their island is full of impossible secrets."},
+{t:"The Walking Dead",y:2010,g:["Horror","Drama","Thriller"],tone:["Gritty","Dark","Tense"],topic:["Zombies","Survival","Community"],cast:["Andrew Lincoln","Norman Reedus"],dir:"Frank Darabont",r:8.1,imdb:"tt1520211",d:"Survivors of a zombie apocalypse learn the living can be worse."},
+{t:"Wednesday",y:2022,g:["Comedy","Fantasy","Mystery"],tone:["Quirky","Dark","Fun"],topic:["School","Mystery","Family"],cast:["Jenna Ortega","Emma Myers"],dir:"Gough & Millar",r:8.1,imdb:"tt13443470",d:"Wednesday Addams solves a monstrous mystery at her strange school."},
+{t:"You",y:2018,g:["Thriller","Crime","Romance"],tone:["Dark","Creepy","Twisty"],topic:["Obsession","Love","Serial killers"],cast:["Penn Badgley","Victoria Pedretti"],dir:"Berlanti & Gamble",r:7.7,imdb:"tt7335184",d:"A charming bookseller becomes dangerously obsessed with the women he loves."},
+{t:"The Queen's Gambit",y:2020,g:["Drama"],tone:["Stylish","Inspiring","Elegant"],topic:["Chess","Addiction","Genius"],cast:["Anya Taylor-Joy","Thomas Brodie-Sangster"],dir:"Scott Frank",r:8.5,imdb:"tt10048342",d:"An orphan chess prodigy conquers the game while fighting her demons."},
+{t:"Sex Education",y:2019,g:["Comedy","Drama","Teen"],tone:["Funny","Heartwarming","Honest"],topic:["School","Love","Growing up"],cast:["Asa Butterfield","Emma Mackey","Gillian Anderson"],dir:"Laurie Nunn",r:8.3,imdb:"tt7767422",d:"A shy teen with a therapist mom starts a secret advice clinic at school."},
+{t:"13 Reasons Why",y:2017,g:["Drama","Mystery","Teen"],tone:["Sad","Dark","Emotional"],topic:["School","Mental health","Secrets"],cast:["Dylan Minnette","Katherine Langford"],dir:"Brian Yorkey",r:7.5,imdb:"tt1837492",d:"A teen leaves tapes explaining the reasons behind her death."},
+{t:"Euphoria",y:2019,g:["Drama","Teen"],tone:["Dark","Stylish","Emotional"],topic:["Drugs","School","Identity"],cast:["Zendaya","Hunter Schafer"],dir:"Sam Levinson",r:8.3,imdb:"tt8772296",d:"Teens navigate addiction, love, and identity in a neon-lit world."},
+{t:"The Bear",y:2022,g:["Drama","Comedy"],tone:["Tense","Emotional","Gritty"],topic:["Cooking","Family","Grief"],cast:["Jeremy Allen White","Ayo Edebiri"],dir:"Christopher Storer",r:8.5,imdb:"tt14452776",d:"A top chef returns home to save his family's chaotic sandwich shop."},
+{t:"Severance",y:2022,g:["Sci-Fi","Drama","Mystery"],tone:["Mind-bending","Creepy","Stylish"],topic:["Work","Identity","Corporations"],cast:["Adam Scott","Britt Lower"],dir:"Dan Erickson",r:8.7,imdb:"tt11280740",d:"Office workers have their memories split between work and home."},
+{t:"The White Lotus",y:2021,g:["Drama","Comedy","Mystery"],tone:["Sharp","Dark","Funny"],topic:["Money","Vacation","Secrets"],cast:["Jennifer Coolidge","Murray Bartlett"],dir:"Mike White",r:8.0,imdb:"tt13406094",d:"Rich guests and stressed staff collide at a luxury resort."},
+{t:"Rick and Morty",y:2013,g:["Animation","Comedy","Sci-Fi"],tone:["Wild","Funny","Dark"],topic:["Space","Family","Multiverse"],cast:["Justin Roiland","Chris Parnell"],dir:"Roiland & Harmon",r:9.1,imdb:"tt2861424",d:"A mad genius drags his grandson on dangerous adventures across universes."},
+{t:"BoJack Horseman",y:2014,g:["Animation","Comedy","Drama"],tone:["Sad","Funny","Dark"],topic:["Fame","Mental health","Redemption"],cast:["Will Arnett","Aaron Paul"],dir:"Raphael Bob-Waksberg",r:8.8,imdb:"tt3398228",d:"A washed-up sitcom star (who is a horse) fights his own worst habits."},
+{t:"Arcane",y:2021,g:["Animation","Action","Fantasy"],tone:["Stylish","Emotional","Epic"],topic:["Sisters","Power","Technology"],cast:["Hailee Steinfeld","Ella Purnell"],dir:"Christian Linke & Alex Yee",r:9.0,imdb:"tt11126994",d:"Two sisters end up on opposite sides of a city on the edge of war."},
+{t:"Attack on Titan",y:2013,g:["Animation","Action","Fantasy"],tone:["Dark","Epic","Violent"],topic:["Monsters","War","Freedom"],cast:["Yuki Kaji","Yui Ishikawa"],dir:"Hajime Isayama",r:9.1,imdb:"tt2560140",d:"Humanity fights giant man-eating titans from behind great walls."},
+{t:"Death Note",y:2006,g:["Animation","Crime","Mystery"],tone:["Dark","Smart","Tense"],topic:["Justice","Power","Cat and mouse"],cast:["Mamoru Miyano","Kappei Yamaguchi"],dir:"Tsugumi Ohba",r:8.9,imdb:"tt0877057",d:"A student finds a notebook that kills anyone whose name he writes."},
+{t:"Downton Abbey",y:2010,g:["Drama","Romance","History"],tone:["Elegant","Emotional","Heartwarming"],topic:["Class","Family","Royalty"],cast:["Hugh Bonneville","Maggie Smith"],dir:"Julian Fellowes",r:8.7,imdb:"tt1606375",d:"The lives of an aristocratic family and their servants in 1900s England."},
+{t:"Grey's Anatomy",y:2005,g:["Drama","Romance"],tone:["Emotional","Dramatic","Heartwarming"],topic:["Doctors","Love","Friendship"],cast:["Ellen Pompeo","Sandra Oh"],dir:"Shonda Rhimes",r:7.5,imdb:"tt0413573",d:"Young surgeons grow up fast between the operating room and their hearts."},
+{t:"House",y:2004,g:["Drama","Mystery"],tone:["Smart","Sharp","Funny"],topic:["Doctors","Mystery","Genius"],cast:["Hugh Laurie","Robert Sean Leonard"],dir:"David Shore",r:8.7,imdb:"tt0412142",d:"A brilliant, grumpy doctor solves medical mysteries no one else can."},
+{t:"Suits",y:2011,g:["Drama","Comedy"],tone:["Stylish","Sharp","Fun"],topic:["Law","Friendship","Ambition"],cast:["Gabriel Macht","Patrick J. Adams"],dir:"Aaron Korsh",r:8.4,imdb:"tt1632701",d:"A genius without a law degree fakes it at a top New York firm."},
+{t:"The Good Place",y:2016,g:["Comedy","Fantasy"],tone:["Funny","Smart","Heartwarming"],topic:["Afterlife","Ethics","Friendship"],cast:["Kristen Bell","Ted Danson"],dir:"Michael Schur",r:8.2,imdb:"tt4955642",d:"A woman lands in heaven by mistake and tries to earn her spot."},
+{t:"Modern Family",y:2009,g:["Comedy","Romance"],tone:["Funny","Heartwarming","Feel-good"],topic:["Family","Love","Everyday life"],cast:["Ed O'Neill","Sofía Vergara","Ty Burrell"],dir:"Levitan & Lloyd",r:8.5,imdb:"tt1442437",d:"Three branches of one big family, filmed like a hilarious documentary."},
+{t:"The Handmaid's Tale",y:2017,g:["Drama","Sci-Fi","Thriller"],tone:["Dark","Disturbing","Tense"],topic:["Dystopia","Freedom","Survival"],cast:["Elisabeth Moss","Yvonne Strahovski"],dir:"Bruce Miller",r:8.4,imdb:"tt5834204",d:"A woman fights to survive in a country that owns women's bodies."},
+{t:"Homeland",y:2011,g:["Thriller","Drama","Crime"],tone:["Tense","Smart","Twisty"],topic:["Spies","Terrorism","Trust"],cast:["Claire Danes","Damian Lewis"],dir:"Gordon & Gansa",r:8.3,imdb:"tt1796960",d:"A brilliant but unstable CIA agent suspects a war hero is a threat."},
+{t:"24",y:2001,g:["Action","Thriller","Crime"],tone:["Tense","Action-packed","Twisty"],topic:["Terrorism","Time pressure","Spies"],cast:["Kiefer Sutherland","Mary Lynn Rajskub"],dir:"Surnow & Cochran",r:8.4,imdb:"tt0285331",d:"Agent Jack Bauer has 24 real-time hours to stop each disaster."},
+{t:"Mr. Robot",y:2015,g:["Thriller","Drama","Crime"],tone:["Dark","Mind-bending","Stylish"],topic:["Hacking","Mental health","Rebellion"],cast:["Rami Malek","Christian Slater"],dir:"Sam Esmail",r:8.5,imdb:"tt4158110",d:"A troubled hacker joins a plan to erase the world's debt."},
+{t:"The Umbrella Academy",y:2019,g:["Action","Sci-Fi","Comedy"],tone:["Quirky","Fun","Dark"],topic:["Superheroes","Family","Time travel"],cast:["Elliot Page","Tom Hopper"],dir:"Steve Blackman",r:7.9,imdb:"tt1312171",d:"Estranged super-siblings reunite to stop the apocalypse."},
+{t:"The 100",y:2014,g:["Sci-Fi","Drama","Action"],tone:["Tense","Gritty","Adventurous"],topic:["Survival","Dystopia","Leadership"],cast:["Eliza Taylor","Bob Morley"],dir:"Jason Rothenberg",r:7.6,imdb:"tt2661044",d:"Teens sent back to a ruined Earth must learn to survive and lead."},
+{t:"Broadchurch",y:2013,g:["Crime","Drama","Mystery"],tone:["Sad","Slow-burn","Emotional"],topic:["Small town","Murder mystery","Grief"],cast:["David Tennant","Olivia Colman"],dir:"Chris Chibnall",r:8.4,imdb:"tt2249364",d:"A boy's death cracks open every secret in a seaside town."},
+{t:"Luther",y:2010,g:["Crime","Drama","Thriller"],tone:["Dark","Gritty","Tense"],topic:["Detectives","Obsession","Crime"],cast:["Idris Elba","Ruth Wilson"],dir:"Neil Cross",r:8.4,imdb:"tt1474684",d:"A brilliant detective who gets too close to the darkness he hunts."},
+{t:"Killing Eve",y:2018,g:["Thriller","Drama","Crime"],tone:["Stylish","Dark","Funny"],topic:["Assassins","Obsession","Cat and mouse"],cast:["Sandra Oh","Jodie Comer"],dir:"Phoebe Waller-Bridge",r:8.1,imdb:"tt7016936",d:"A spy and a stylish assassin become obsessed with each other."},
+{t:"Fleabag",y:2016,g:["Comedy","Drama"],tone:["Funny","Sad","Sharp"],topic:["Grief","Love","Family"],cast:["Phoebe Waller-Bridge","Andrew Scott"],dir:"Phoebe Waller-Bridge",r:8.7,imdb:"tt5687612",d:"A witty, broken woman talks straight to camera through love and grief."},
+{t:"Normal People",y:2020,g:["Drama","Romance"],tone:["Emotional","Honest","Sad"],topic:["Love","Growing up","Class"],cast:["Daisy Edgar-Jones","Paul Mescal"],dir:"Sally Rooney",r:8.4,imdb:"tt9059760",d:"Two Irish teens drift in and out of each other's lives for years."},
+{t:"Bridgerton",y:2020,g:["Romance","Drama","History"],tone:["Romantic","Elegant","Fun"],topic:["Love","Royalty","Family"],cast:["Phoebe Dynevor","Regé-Jean Page"],dir:"Chris Van Dusen",r:7.4,imdb:"tt8740790",d:"Scandal and romance sweep through London's glittering high society."},
+{t:"Emily in Paris",y:2020,g:["Comedy","Romance","Drama"],tone:["Fun","Stylish","Feel-good"],topic:["Love","Work","Paris"],cast:["Lily Collins","Philippine Leroy-Beaulieu"],dir:"Darren Star",r:6.9,imdb:"tt8962124",d:"An American marketer stumbles through romance and fashion in Paris."},
+{t:"Gossip Girl",y:2007,g:["Drama","Romance","Teen"],tone:["Stylish","Dramatic","Fun"],topic:["Secrets","School","Money"],cast:["Blake Lively","Leighton Meester"],dir:"Schwartz & Savage",r:7.5,imdb:"tt0397442",d:"An anonymous blogger exposes Manhattan's richest teens."},
+{t:"The Vampire Diaries",y:2009,g:["Fantasy","Drama","Romance"],tone:["Romantic","Dark","Dramatic"],topic:["Vampires","Love","Small town"],cast:["Nina Dobrev","Paul Wesley","Ian Somerhalder"],dir:"Williamson & Plec",r:7.7,imdb:"tt1405406",d:"A girl falls for a vampire — and then meets his dangerous brother."},
+{t:"Elite",y:2018,g:["Drama","Thriller","Teen"],tone:["Dramatic","Twisty","Stylish"],topic:["School","Secrets","Class"],cast:["Itzan Escamilla","Miguel Bernardeau"],dir:"Montero & Madrona",r:7.4,imdb:"tt8712204",d:"Working-class students collide with rich kids at an elite school — and someone dies."},
+{t:"Lupin",y:2021,g:["Crime","Mystery","Thriller"],tone:["Stylish","Fun","Smart"],topic:["Heists","Revenge","Justice"],cast:["Omar Sy","Ludivine Sagnier"],dir:"George Kay",r:7.5,imdb:"tt2531336",d:"A gentleman thief inspired by Arsène Lupin plots elegant revenge."},
+{t:"Sons of Anarchy",y:2008,g:["Crime","Drama","Thriller"],tone:["Gritty","Violent","Emotional"],topic:["Crime","Family","Loyalty"],cast:["Charlie Hunnam","Katey Sagal"],dir:"Kurt Sutter",r:8.6,imdb:"tt1124373",d:"A biker torn between his club's outlaw life and his family's future."},
+{t:"Boardwalk Empire",y:2010,g:["Crime","Drama","History"],tone:["Stylish","Dark","Slow-burn"],topic:["Crime","Politics","Prohibition"],cast:["Steve Buscemi","Kelly Macdonald"],dir:"Terence Winter",r:8.6,imdb:"tt0979432",d:"A politician runs Atlantic City's liquor empire during Prohibition."},
+{t:"Mad Men",y:2007,g:["Drama"],tone:["Stylish","Smart","Slow-burn"],topic:["Advertising","Identity","1960s"],cast:["Jon Hamm","Elisabeth Moss"],dir:"Matthew Weiner",r:8.7,imdb:"tt0804503",d:"A brilliant ad man with a secret past in 1960s New York."},
+{t:"The Marvelous Mrs. Maisel",y:2017,g:["Comedy","Drama"],tone:["Fun","Stylish","Feel-good"],topic:["Comedy","Ambition","Family"],cast:["Rachel Brosnahan","Alex Borstein"],dir:"Amy Sherman-Palladino",r:8.7,imdb:"tt5788792",d:"A 1950s housewife discovers she's brilliant at stand-up comedy."},
+{t:"Shameless",y:2011,g:["Comedy","Drama"],tone:["Gritty","Funny","Emotional"],topic:["Family","Poverty","Survival"],cast:["William H. Macy","Emmy Rossum"],dir:"John Wells",r:8.6,imdb:"tt1586680",d:"The chaotic Gallagher family scrapes by with a drunk dad and tough kids."},
+{t:"How to Get Away with Murder",y:2014,g:["Crime","Drama","Mystery"],tone:["Twisty","Tense","Dramatic"],topic:["Law","Murder mystery","Secrets"],cast:["Viola Davis","Billy Brown"],dir:"Peter Nowalk",r:8.1,imdb:"tt3205802",d:"A law professor and her students get tangled in a real murder."},
+{t:"Hannibal",y:2013,g:["Crime","Drama","Horror"],tone:["Dark","Creepy","Stylish"],topic:["Serial killers","Psychology","Cat and mouse"],cast:["Hugh Dancy","Mads Mikkelsen"],dir:"Bryan Fuller",r:8.5,imdb:"tt2243973",d:"An FBI profiler grows dangerously close to an elegant cannibal."},
+{t:"Daredevil",y:2015,g:["Action","Crime","Drama"],tone:["Dark","Gritty","Violent"],topic:["Superheroes","Justice","Double life"],cast:["Charlie Cox","Vincent D'Onofrio"],dir:"Drew Goddard",r:8.7,imdb:"tt3322312",d:"A blind lawyer fights crime in court by day and on rooftops by night."},
+{t:"The Expanse",y:2015,g:["Sci-Fi","Drama","Mystery"],tone:["Gritty","Smart","Epic"],topic:["Space","Politics","Survival"],cast:["Steven Strait","Dominique Tipper"],dir:"Fergus & Ostby",r:8.5,imdb:"tt3230854",d:"A missing-person case uncovers a conspiracy spanning the solar system."},
+{t:"Big Little Lies",y:2017,g:["Drama","Mystery","Crime"],tone:["Sharp","Dark","Emotional"],topic:["Secrets","Motherhood","Small town"],cast:["Reese Witherspoon","Nicole Kidman","Shailene Woodley"],dir:"David E. Kelley",r:8.5,imdb:"tt3920596",d:"Perfect seaside moms, ugly secrets, and one death at a school party."},
+{t:"Mare of Easttown",y:2021,g:["Crime","Drama","Mystery"],tone:["Gritty","Sad","Slow-burn"],topic:["Small town","Murder mystery","Grief"],cast:["Kate Winslet","Evan Peters"],dir:"Brad Ingelsby",r:8.4,imdb:"tt10155688",d:"A weary small-town detective investigates a murder while her life unravels."},
+{t:"Vikings: Valhalla",y:2022,g:["Action","Drama","History"],tone:["Epic","Violent","Adventurous"],topic:["History","Exploration","Power"],cast:["Sam Corlett","Frida Gustavsson"],dir:"Jeb Stuart",r:8.0,imdb:"tt11311302",d:"A new generation of Vikings clashes over faith and the future."},
+{t:"Slow Horses",y:2022,g:["Thriller","Drama","Comedy"],tone:["Smart","Tense","Funny"],topic:["Spies","Failure","Redemption"],cast:["Gary Oldman","Jack Lowden"],dir:"Will Smith (writer)",r:8.1,imdb:"tt5875444",d:"Disgraced spies dumped in a dead-end office keep stumbling into real missions."}
+];
+
+// NextWatch — find your next favorite movie or series
+(function () {
+  "use strict";
+
+  var ALL = MOVIES.map(function (m) { m.type = "movie"; return m; })
+    .concat(SERIES.map(function (s) { s.type = "series"; return s; }));
+
+  // ---------- helpers ----------
+  function norm(s) {
+    return s.toLowerCase()
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9 ]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  function imdbUrl(item) {
+    if (item.imdb) return "https://www.imdb.com/title/" + item.imdb + "/";
+    return "https://www.imdb.com/find/?q=" + encodeURIComponent(item.t + " " + item.y);
+  }
+
+  function overlap(a, b) {
+    if (!a || !b) return [];
+    var bn = b.map(norm);
+    return a.filter(function (x) { return bn.indexOf(norm(x)) !== -1; });
+  }
+
+  // ---------- search ----------
+  function findMatches(query) {
+    var q = norm(query);
+    if (!q) return [];
+    var starts = [], contains = [];
+    ALL.forEach(function (item) {
+      var t = norm(item.t);
+      if (t === q || t.indexOf(q) === 0) starts.push(item);
+      else if (t.indexOf(q) !== -1) contains.push(item);
+    });
+    return starts.concat(contains).slice(0, 8);
+  }
+
+  function exactMatch(query) {
+    var q = norm(query);
+    var hit = null;
+    ALL.forEach(function (item) { if (norm(item.t) === q) hit = item; });
+    return hit;
+  }
+
+  // ---------- recommendation engine ----------
+  function similarity(base, other) {
+    var reasons = [];
+    var score = 0;
+
+    var g = overlap(base.g, other.g);
+    score += g.length * 3;
+
+    var tone = overlap(base.tone, other.tone);
+    score += tone.length * 2;
+    if (tone.length >= 2) reasons.push("Same feeling: " + tone.slice(0, 2).join(", ").toLowerCase());
+    else if (tone.length === 1) reasons.push("Feels " + tone[0].toLowerCase() + " too");
+
+    var topic = overlap(base.topic, other.topic);
+    score += topic.length * 2.5;
+    if (topic.length) reasons.push("Also about " + topic.slice(0, 2).join(" and ").toLowerCase());
+
+    if (base.dir && other.dir && norm(base.dir) === norm(other.dir)) {
+      score += 4;
+      reasons.push((base.type === "movie" ? "Same director: " : "Same creator: ") + other.dir);
+    }
+
+    var cast = overlap(base.cast, other.cast);
+    if (cast.length) {
+      score += cast.length * 3;
+      reasons.push("You'll see " + cast.slice(0, 2).join(" and ") + " again");
+    }
+
+    if (g.length) reasons.push("Same style: " + g.slice(0, 2).join(", "));
+
+    // small bonus for well-loved titles, tiny bonus for same era
+    score += Math.max(0, (other.r - 7)) * 0.6;
+    if (Math.abs(base.y - other.y) <= 8) score += 0.4;
+
+    return { score: score, reasons: reasons.slice(0, 3) };
+  }
+
+  function recommend(base) {
+    var pool = ALL.filter(function (o) {
+      return o.type === base.type && norm(o.t) !== norm(base.t);
+    });
+    var scored = pool.map(function (o) {
+      var sim = similarity(base, o);
+      return { item: o, score: sim.score, reasons: sim.reasons };
+    }).filter(function (r) { return r.score > 2.5; });
+
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var top = scored.slice(0, 6);
+    if (!top.length) return top;
+
+    var max = top[0].score;
+    top.forEach(function (r) {
+      // friendly match percentage
+      r.match = Math.round(Math.min(98, Math.max(60, (r.score / max) * 98)));
+    });
+    return top;
+  }
+
+  // ---------- rendering ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $("search-input");
+  var dropdown = $("autocomplete");
+  var results = $("results");
+  var hero = $("hero");
+
+  function chips(list, cls) {
+    return list.map(function (x) {
+      return '<span class="chip ' + cls + '">' + x + "</span>";
+    }).join("");
+  }
+
+  function typeBadge(item) {
+    return '<span class="badge ' + (item.type === "movie" ? "badge-movie" : "badge-series") + '">' +
+      (item.type === "movie" ? "Movie" : "Series") + "</span>";
+  }
+
+  function renderAnalysis(base) {
+    return (
+      '<section class="analysis reveal">' +
+        '<p class="analysis-kicker">Because you like</p>' +
+        '<div class="analysis-head">' +
+          '<h2>' + base.t + ' <span class="year">(' + base.y + ')</span></h2>' +
+          typeBadge(base) +
+        "</div>" +
+        '<p class="analysis-desc">' + base.d + "</p>" +
+        '<div class="analysis-grid">' +
+          '<div class="analysis-block"><h4>Style</h4><div>' + chips(base.g, "chip-style") + "</div></div>" +
+          '<div class="analysis-block"><h4>Feels like</h4><div>' + chips(base.tone, "chip-tone") + "</div></div>" +
+          '<div class="analysis-block"><h4>About</h4><div>' + chips(base.topic, "chip-topic") + "</div></div>" +
+          '<div class="analysis-block"><h4>' + (base.type === "movie" ? "Director" : "Created by") + " &amp; stars</h4>" +
+            '<div>' + chips([base.dir].concat(base.cast.slice(0, 2)), "chip-people") + "</div></div>" +
+        "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderCard(rec, i) {
+    var it = rec.item;
+    var initials = it.t.split(" ").slice(0, 2).map(function (w) { return w[0]; }).join("");
+    return (
+      '<article class="card reveal" style="animation-delay:' + (i * 70) + 'ms">' +
+        '<div class="card-top">' +
+          '<div class="poster">' + initials + "</div>" +
+          '<div class="card-title-wrap">' +
+            '<div class="card-badges">' + typeBadge(it) +
+              '<span class="match">' + rec.match + "% match</span></div>" +
+            '<h3>' + it.t + ' <span class="year">(' + it.y + ')</span></h3>' +
+            '<div class="rating">★ ' + it.r.toFixed(1) + ' <span class="rating-site">on IMDb</span></div>' +
+          "</div>" +
+        "</div>" +
+        '<p class="card-desc">' + it.d + "</p>" +
+        (rec.reasons.length
+          ? '<div class="why"><h5>Why we picked it</h5><ul>' +
+            rec.reasons.map(function (r) { return "<li>" + r + "</li>"; }).join("") +
+            "</ul></div>"
+          : "") +
+        '<a class="imdb-btn" href="' + imdbUrl(it) + '" target="_blank" rel="noopener">' +
+          "View on IMDb &#8599;</a>" +
+      "</article>"
+    );
+  }
+
+  function renderResults(base) {
+    var recs = recommend(base);
+    var label = base.type === "movie" ? "movies" : "series";
+    results.innerHTML =
+      renderAnalysis(base) +
+      '<h2 class="results-title reveal">' +
+        (recs.length ? "Your next " + label : "Hmm, nothing close enough yet") +
+      "</h2>" +
+      '<div class="grid">' + recs.map(renderCard).join("") + "</div>";
+    hero.classList.add("compact");
+    results.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderNotFound(query) {
+    var popular = ["Inception", "Breaking Bad", "Interstellar", "Stranger Things", "Parasite", "Friends"];
+    results.innerHTML =
+      '<section class="notfound reveal">' +
+        "<h2>We couldn't find \"" + query.replace(/</g, "&lt;") + '"</h2>' +
+        "<p>We're still growing our library. Try one of these instead:</p>" +
+        '<div class="suggest-chips">' +
+        popular.map(function (t) {
+          return '<button class="chip chip-suggest" data-title="' + t + '">' + t + "</button>";
+        }).join("") +
+        "</div>" +
+      "</section>";
+    hero.classList.add("compact");
+  }
+
+  // ---------- autocomplete ----------
+  var activeIndex = -1;
+
+  function showDropdown(matches) {
+    if (!matches.length) { hideDropdown(); return; }
+    activeIndex = -1;
+    dropdown.innerHTML = matches.map(function (m, i) {
+      return (
+        '<button class="ac-item" data-i="' + i + '">' +
+          '<span class="ac-title">' + m.t + ' <span class="year">(' + m.y + ")</span></span>" +
+          typeBadge(m) +
+        "</button>"
+      );
+    }).join("");
+    dropdown.dataset.titles = JSON.stringify(matches.map(function (m) { return m.t; }));
+    dropdown.classList.add("open");
+  }
+
+  function hideDropdown() {
+    dropdown.classList.remove("open");
+    dropdown.innerHTML = "";
+    delete dropdown.dataset.titles;
+    activeIndex = -1;
+  }
+
+  function choose(title) {
+    var base = exactMatch(title);
+    if (!base) { renderNotFound(title); return; }
+    input.value = base.t;
+    hideDropdown();
+    renderResults(base);
+  }
+
+  input.addEventListener("input", function () {
+    showDropdown(findMatches(input.value));
+  });
+
+  input.addEventListener("keydown", function (e) {
+    var items = dropdown.querySelectorAll(".ac-item");
+    if (e.key === "ArrowDown" && items.length) {
+      e.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      updateActive(items);
+    } else if (e.key === "ArrowUp" && items.length) {
+      e.preventDefault();
+      activeIndex = (activeIndex - 1 + items.length) % items.length;
+      updateActive(items);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      var titles = dropdown.classList.contains("open") && dropdown.dataset.titles
+        ? JSON.parse(dropdown.dataset.titles) : [];
+      if (activeIndex >= 0 && titles[activeIndex]) choose(titles[activeIndex]);
+      else if (exactMatch(input.value)) choose(input.value);
+      else if (titles.length) choose(titles[0]);
+      else if (input.value.trim()) renderNotFound(input.value.trim());
+    } else if (e.key === "Escape") {
+      hideDropdown();
+    }
+  });
+
+  function updateActive(items) {
+    items.forEach(function (el, i) {
+      el.classList.toggle("active", i === activeIndex);
+    });
+    if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: "nearest" });
+  }
+
+  dropdown.addEventListener("click", function (e) {
+    var btn = e.target.closest(".ac-item");
+    if (!btn) return;
+    var titles = JSON.parse(dropdown.dataset.titles || "[]");
+    choose(titles[+btn.dataset.i]);
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".search-wrap")) hideDropdown();
+  });
+
+  // popular quick-pick chips under the search bar + not-found suggestions
+  document.addEventListener("click", function (e) {
+    var chip = e.target.closest("[data-title]");
+    if (chip) choose(chip.dataset.title);
+  });
+
+  $("search-btn").addEventListener("click", function () {
+    var v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    var base = exactMatch(v);
+    if (base) { choose(base.t); return; }
+    var m = findMatches(v);
+    if (m.length) choose(m[0].t);
+    else renderNotFound(v);
+  });
+})();
+
+  </script>
+</body>
+</html>
