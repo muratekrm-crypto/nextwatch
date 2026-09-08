@@ -104,6 +104,15 @@ function register(e) {
   for (const k of titleKeys(e)) if (!byTitle.has(k)) byTitle.set(k, e);
 }
 function mergeInto(t, s) { // target, source: fill blanks, prefer official ratings
+  // Title language: sources flagged prefTitle carry international/English titles;
+  // promote them to display and keep the previous (often original-language) title searchable.
+  if (normTitle(s.t) !== normTitle(t.t)) {
+    if (s.prefTitle) {
+      if (!t.alt) t.alt = t.t;
+      t.t = s.t;
+      for (const k of titleKeys(t)) if (!byTitle.has(k)) byTitle.set(k, t);
+    } else if (!t.alt) t.alt = s.t;
+  }
   if (!t.mask && s.mask) t.mask = s.mask; else if (s.mask) t.mask |= s.mask;
   if (s.official && (!t.official || !t.r)) { t.r = s.r; t.official = true; }
   else if (!t.r && s.r) t.r = s.r;
@@ -112,6 +121,7 @@ function mergeInto(t, s) { // target, source: fill blanks, prefer official ratin
   if (!t.d && s.d) t.d = s.d;
   if ((!t.cast || !t.cast.length) && s.cast?.length) t.cast = s.cast;
   if ((!t.dirs || !t.dirs.length) && s.dirs?.length) t.dirs = s.dirs;
+  if (!t.alt && s.alt) t.alt = s.alt;
   if (!t.id && s.id) { t.id = s.id; byId.set(t.id, t); noIdEntries = noIdEntries.filter(x => x !== t); }
 }
 function addEntry(e) {
@@ -171,7 +181,7 @@ function addEntry(e) {
 
 // ---------- 3. IMDb-5000: cast/director/votes for top movies ----------
 {
-  const rows = csvObjects(readFileSync(join(SRC, "imdb5000.csv"), "latin1"));
+  const rows = csvObjects(readFileSync(join(SRC, "imdb5000.csv"), "utf8"));
   let n = 0;
   for (const r of rows) {
     const idm = (r.movie_imdb_link || "").match(/title\/tt(\d+)/);
@@ -185,10 +195,40 @@ function addEntry(e) {
     addEntry({ id: idm[1].padStart(7, "0"), type: 0, t, y,
       mask: genreMask((r.genres || "").split("|")),
       r: Math.round(parseFloat(r.imdb_score) * 10) || 0, v: +r.num_voted_users || 0,
-      official: !!parseFloat(r.imdb_score), d: "", cast, dirs, pop: +r.num_voted_users || 0 });
+      official: !!parseFloat(r.imdb_score), d: "", cast, dirs, pop: +r.num_voted_users || 0, prefTitle: true });
     n++;
   }
   console.log("IMDb-5000 rows:", n);
+}
+
+// ---------- 3b. IMDb extensive dataset: ALL movies with an audience (85k) ----------
+// Every IMDb feature film with 100+ votes (snapshot Jan 2020): id, genres,
+// director, cast, description, rating, votes. Descriptions kept only for
+// well-known titles to protect the artifact/page size budget.
+{
+  const rows = csvObjects(readFileSync(join(SRC, "imdb-ext.csv"), "utf8"));
+  let n = 0;
+  for (const r of rows) {
+    const idm = (r.imdb_title_id || "").match(/^tt(\d+)$/);
+    if (!idm) continue;
+    const ym = String(r.year || "").match(/(\d{4})/);
+    if (!ym) continue;
+    const t = (r.title || "").trim();
+    if (!t) continue;
+    const votes = +r.votes || 0;
+    const cast = (r.actors || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
+    const dirs = (r.director || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 1);
+    const alt = (r.original_title || "").trim();
+    addEntry({ id: idm[1].padStart(7, "0"), type: 0, t, y: +ym[1],
+      mask: genreMask((r.genre || "").split(",")),
+      r: Math.round(parseFloat(r.avg_vote) * 10) || 0, v: votes,
+      official: !!parseFloat(r.avg_vote),
+      d: votes >= 20000 ? trimDesc(r.description) : "",
+      cast, dirs, pop: votes,
+      alt: alt && normTitle(alt) !== normTitle(t) ? alt : "" });
+    n++;
+  }
+  console.log("IMDb extensive rows:", n);
 }
 
 // ---------- 4. Netflix catalog: titles + credits (movies AND series) ----------
@@ -215,7 +255,7 @@ function addEntry(e) {
       mask: genreMask(genres),
       r: Math.round(parseFloat(r.imdb_score) * 10) || 0, v: Math.round(+r.imdb_votes) || 0,
       official: !!parseFloat(r.imdb_score), d: trimDesc(r.description),
-      cast: cred.cast, dirs: type === 0 ? cred.dirs : [], pop: Math.round(+r.imdb_votes) || 0 });
+      cast: cred.cast, dirs: type === 0 ? cred.dirs : [], pop: Math.round(+r.imdb_votes) || 0, prefTitle: true });
     n++;
   }
   console.log("Netflix titles:", n);
@@ -278,7 +318,7 @@ function addEntry(e) {
     addEntry({ id: idm ? idm[1].padStart(7, "0") : "", type: c.type, t: c.t, y: c.y,
       mask: genreMask(c.g), r: Math.round(c.r * 10), v: 0, official: true,
       d: c.d, cast: c.cast.filter(x => !/various/i.test(x)), dirs: [],
-      pop: 500000 }); // hand-picked classics deserve top-of-list search rank
+      pop: 500000, prefTitle: true }); // hand-picked classics deserve top-of-list search rank
   }
   console.log("curated overlaid:", cur.length);
 }
@@ -304,6 +344,7 @@ const rows = entries.map(e => [
   e.r || 0, e.official ? 1 : 0, Math.round(e.pop || 0),
   e.d || 0,
   (e.cast || []).map(nid), (e.dirs || []).map(nid),
+  e.alt && e.alt.toLowerCase() !== e.t.toLowerCase() ? e.alt : 0,
 ]);
 const stats = {
   total: rows.length,
@@ -316,7 +357,7 @@ const stats = {
 console.log(stats);
 const out = "// NextWatch library — generated by tools/build-library.mjs. Do not edit by hand.\n" +
   "// Sources: MovieTweetings, IMDb-5000, Netflix/JustWatch catalog, TidyTuesday IMDb TV, IMDb TV scrape.\n" +
-  "// Row: [imdbId|0, type(0=movie,1=series), title, year, genreMask, rating*10, officialRating, popularity, desc|0, castIds, directorIds]\n" +
+  "// Row: [imdbId|0, type(0=movie,1=series), title, year, genreMask, rating*10, officialRating, popularity, desc|0, castIds, directorIds, altTitle|0]\n" +
   "var LIB_GENRES=" + JSON.stringify(GENRES) + ";\n" +
   "var LIB_NAMES=" + JSON.stringify(names) + ";\n" +
   "var LIB_ROWS=" + JSON.stringify(rows) + ";\n";

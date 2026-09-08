@@ -23,8 +23,10 @@
     "War": "Intense", "Western": "Rugged", "Teen": "Young at heart", "Reality": "Unscripted" };
 
   // ---------- load library ----------
-  var ITEMS = [];           // {id,type,t,y,mask,r,off,pop,d,cast[],dirs[],cur}
+  var ITEMS = [];           // {id,type,t,y,mask,r,off,pop,d,cast[],dirs[],cur,alt}
   var SEARCH_KEYS = [];     // normalized titles, same order as ITEMS
+  var ALT_KEYS = [];        // normalized original/alternate titles
+  var ALT_ITEMS = [];       // item for each ALT_KEYS entry
   var NAME_TO_IDX = null;   // lazy: lowercased person name -> LIB_NAMES index
 
   (function buildItems() {
@@ -40,10 +42,12 @@
       var id = r[0] === 0 ? "" : String(r[0]);
       var item = { id: id, type: r[1], t: r[2], y: r[3], mask: r[4],
         r: r[5] / 10, off: !!r[6], pop: r[7], d: r[8] === 0 ? "" : r[8],
-        cast: r[9], dirs: r[10], cur: id ? curatedById[id.replace(/^0+/, "")] : null };
+        cast: r[9], dirs: r[10], alt: r[11] ? r[11] : "",
+        cur: id ? curatedById[id.replace(/^0+/, "")] : null };
       if (item.cur && !item.d) item.d = item.cur.d;
       ITEMS.push(item);
       SEARCH_KEYS.push(norm(r[2]));
+      if (item.alt) { ALT_KEYS.push(norm(item.alt)); ALT_ITEMS.push(item); }
     }
   })();
 
@@ -89,19 +93,31 @@
     var q = norm(query);
     if (!q) return [];
     var exact = [], prefix = [], within = [];
-    for (var i = 0; i < SEARCH_KEYS.length; i++) {
-      var k = SEARCH_KEYS[i];
-      if (k === q) exact.push(ITEMS[i]);
-      else if (k.lastIndexOf(q, 0) === 0) prefix.push(ITEMS[i]);
-      else if (q.length >= 3 && k.indexOf(q) !== -1) within.push(ITEMS[i]);
+    var seen = new Set();
+    var place = function (k, item) {
+      if (k === q) exact.push(item);
+      else if (k.lastIndexOf(q, 0) === 0) prefix.push(item);
+      else if (q.length >= 3 && k.indexOf(q) !== -1) within.push(item);
+      else return;
+      seen.add(item);
+    };
+    for (var i = 0; i < SEARCH_KEYS.length; i++) place(SEARCH_KEYS[i], ITEMS[i]);
+    for (var j = 0; j < ALT_KEYS.length; j++) {
+      if (!seen.has(ALT_ITEMS[j])) place(ALT_KEYS[j], ALT_ITEMS[j]);
     }
     var byPop = function (a, b) { return b.pop - a.pop; };
     exact.sort(byPop); prefix.sort(byPop); within.sort(byPop);
-    return exact.concat(prefix, within).slice(0, max);
+    var out = [], used = new Set();
+    exact.concat(prefix, within).forEach(function (it) {
+      if (!used.has(it)) { used.add(it); out.push(it); }
+    });
+    return out.slice(0, max);
   }
   function exactMatch(query) {
     var m = findMatches(query, 1);
-    return m.length && norm(m[0].t) === norm(query) ? m[0] : null;
+    if (!m.length) return null;
+    var q = norm(query);
+    return (norm(m[0].t) === q || (m[0].alt && norm(m[0].alt) === q)) ? m[0] : null;
   }
 
   // ---------- live IMDb layer (runs in the visitor's browser) ----------
