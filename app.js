@@ -223,16 +223,14 @@
       var topic = overlapChips(base.cur.topic, other.cur.topic);
       score += topic.length * 2.5;
       if (topic.length) reasons.push({ w: 2.5, txt: "Also about " + topic.slice(0, 2).join(" and ").toLowerCase() });
-      if (base.cur.dir && other.cur.dir && norm(base.cur.dir) === norm(other.cur.dir)) {
-        score += 4;
-        reasons.push({ w: 4, txt: (base.type === 0 ? "Same director: " : "Same creator: ") + other.cur.dir });
-      }
     }
 
     var dShared = [];
     (base.dirs || []).forEach(function (d) {
       if ((other.dirs || []).indexOf(d) !== -1) dShared.push(LIB_NAMES[d]);
     });
+    if (!dShared.length && base.cur && other.cur && base.cur.dir && other.cur.dir &&
+        norm(base.cur.dir) === norm(other.cur.dir)) dShared.push(other.cur.dir);
     if (dShared.length) {
       score += 4;
       reasons.push({ w: 4, txt: (base.type === 0 ? "Same director: " : "Same creator: ") + dShared[0] });
