@@ -46,7 +46,7 @@ function normTitle(s) {
 }
 function trimDesc(s) {
   if (!s) return "";
-  s = s.replace(/\s+/g, " ").trim();
+  s = s.replace(/�/g, "").replace(/\s+/g, " ").trim();
   return s.length > 230 ? s.slice(0, 227).replace(/\s+\S*$/, "") + "…" : s;
 }
 
