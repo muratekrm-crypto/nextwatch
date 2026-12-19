@@ -1,5 +1,5 @@
 // NextWatch — find your next favorite movie or series
-// Library: 44k+ titles built from public datasets (see tools/build-library.mjs).
+// Library: ~100k titles built from public datasets (see tools/build-library.mjs).
 // Live layer: IMDb suggestion + Cinemeta lookups in the browser cover the rest of IMDb.
 (function () {
   "use strict";
@@ -33,17 +33,21 @@
     var curatedById = {};
     var curated = MOVIES.map(function (m) { m.type = 0; return m; })
       .concat(SERIES.map(function (s) { s.type = 1; return s; }));
+    var curatedByTitle = {};
+    var titleKey = function (type, t, y) { return type + "|" + norm(t) + "|" + y; };
     curated.forEach(function (c) {
       var m = (c.imdb || "").match(/^tt(\d+)$/);
       if (m) curatedById[m[1].replace(/^0+/, "")] = c;
+      curatedByTitle[titleKey(c.type, c.t, c.y)] = c;
     });
     for (var i = 0; i < LIB_ROWS.length; i++) {
       var r = LIB_ROWS[i];
       var id = r[0] === 0 ? "" : String(r[0]);
+      var cur = (id && curatedById[id.replace(/^0+/, "")]) || curatedByTitle[titleKey(r[1], r[2], r[3])] || null;
       var item = { id: id, type: r[1], t: r[2], y: r[3], mask: r[4],
         r: r[5] / 10, off: !!r[6], pop: r[7], d: r[8] === 0 ? "" : r[8],
-        cast: r[9], dirs: r[10], alt: r[11] ? r[11] : "",
-        cur: id ? curatedById[id.replace(/^0+/, "")] : null };
+        cast: r[9], dirs: r[10], alt: r[11] ? r[11] : "", cur: cur };
+      if (cur) delete curatedByTitle[titleKey(cur.type, cur.t, cur.y)];
       if (item.cur && !item.d) item.d = item.cur.d;
       ITEMS.push(item);
       SEARCH_KEYS.push(norm(r[2]));

@@ -37,8 +37,16 @@ function genreMask(list) {
 }
 
 function decodeEntities(s) {
-  return s.replace(/&x27;|&#x27;|&#39;/g, "'").replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  return s.replace(/&x27;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+    .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+// IMDb ids are 7+ digits; some sources over-pad them ("000000000106519").
+function normId(raw) {
+  const digits = String(raw || "").replace(/\D/g, "").replace(/^0+/, "");
+  return digits ? digits.padStart(7, "0") : "";
 }
 function normTitle(s) {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -99,6 +107,7 @@ function findByTitle(type, t, y) {
   return null;
 }
 function register(e) {
+  e.trust = e.trust || 0;
   if (e.id) byId.set(e.id, e);
   else noIdEntries.push(e);
   for (const k of titleKeys(e)) if (!byTitle.has(k)) byTitle.set(k, e);
@@ -124,8 +133,23 @@ function mergeInto(t, s) { // target, source: fill blanks, prefer official ratin
   if (!t.alt && s.alt) t.alt = s.alt;
   if (!t.id && s.id) { t.id = s.id; byId.set(t.id, t); noIdEntries = noIdEntries.filter(x => x !== t); }
 }
+// Id trust: 3 = taken from IMDb's own data, 2 = hand-curated, 1 = third-party catalog.
 function addEntry(e) {
-  const existing = (e.id && byId.get(e.id)) || findByTitle(e.type, e.t, e.y);
+  e.t = decodeEntities(e.t);
+  if (e.alt) e.alt = decodeEntities(e.alt);
+  if (e.d) e.d = decodeEntities(e.d);
+  let existing = e.id && byId.get(e.id);
+  if (!existing) {
+    const hit = findByTitle(e.type, e.t, e.y);
+    if (hit && e.id && hit.id && e.id !== hit.id) {
+      // two ids from IMDb's own data under one name are different works (remakes, namesakes)
+      if ((e.trust || 0) >= 3 && (hit.trust || 0) >= 3) { register(e); return e; }
+      if ((e.trust || 0) > (hit.trust || 0) && !byId.has(e.id)) {
+        byId.delete(hit.id); hit.id = e.id; hit.trust = e.trust; byId.set(hit.id, hit);
+      }
+    }
+    existing = hit;
+  }
   if (existing) { mergeInto(existing, e); return existing; }
   register(e); return e;
 }
@@ -138,13 +162,13 @@ function addEntry(e) {
     if (!line.trim()) continue;
     const [rawId, rawTitle, rawGenres] = line.split("::");
     if (!rawId || !rawTitle) continue;
-    const id = rawId.trim().padStart(7, "0");
+    const id = normId(rawId);
     const m = rawTitle.match(/^(.*)\((\d{4})\)\s*$/);
     if (!m) continue;
     const t = decodeEntities(m[1].trim());
     const y = +m[2];
     if (!t || !y) continue;
-    addEntry({ id, type: 0, t, y, mask: genreMask((rawGenres || "").trim().split("|")),
+    addEntry({ id, trust: 3, type: 0, t, y, mask: genreMask((rawGenres || "").trim().split("|")),
       r: 0, v: 0, official: false, d: "", cast: [], dirs: [], pop: 0 });
     n++;
   }
@@ -163,7 +187,7 @@ function addEntry(e) {
     const p1 = line.indexOf("::"); if (p1 === -1) continue;
     const p2 = line.indexOf("::", p1 + 2); if (p2 === -1) continue;
     const p3 = line.indexOf("::", p2 + 2);
-    const mid = line.slice(p1 + 2, p2).padStart(7, "0");
+    const mid = normId(line.slice(p1 + 2, p2));
     const r = +line.slice(p2 + 2, p3 === -1 ? line.length : p3);
     const a = agg.get(mid) || [0, 0];
     a[0]++; a[1] += r; agg.set(mid, a);
@@ -192,7 +216,7 @@ function addEntry(e) {
     if (!t) continue;
     const cast = [r.actor_1_name, r.actor_2_name, r.actor_3_name].map(s => (s || "").trim()).filter(Boolean);
     const dirs = [(r.director_name || "").trim()].filter(Boolean);
-    addEntry({ id: idm[1].padStart(7, "0"), type: 0, t, y,
+    addEntry({ id: normId(idm[1]), trust: 3, type: 0, t, y,
       mask: genreMask((r.genres || "").split("|")),
       r: Math.round(parseFloat(r.imdb_score) * 10) || 0, v: +r.num_voted_users || 0,
       official: !!parseFloat(r.imdb_score), d: "", cast, dirs, pop: +r.num_voted_users || 0, prefTitle: true });
@@ -219,7 +243,7 @@ function addEntry(e) {
     const cast = (r.actors || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
     const dirs = (r.director || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 1);
     const alt = (r.original_title || "").trim();
-    addEntry({ id: idm[1].padStart(7, "0"), type: 0, t, y: +ym[1],
+    addEntry({ id: normId(idm[1]), trust: 3, type: 0, t, y: +ym[1],
       mask: genreMask((r.genre || "").split(",")),
       r: Math.round(parseFloat(r.avg_vote) * 10) || 0, v: votes,
       official: !!parseFloat(r.avg_vote),
@@ -251,7 +275,7 @@ function addEntry(e) {
     const idm = (r.imdb_id || "").match(/^tt(\d+)$/);
     const genres = (r.genres || "").replace(/[\[\]']/g, "").split(",");
     const cred = credByJW.get(r.id) || { cast: [], dirs: [] };
-    addEntry({ id: idm ? idm[1].padStart(7, "0") : "", type, t, y,
+    addEntry({ id: idm ? normId(idm[1]) : "", trust: 1, type, t, y,
       mask: genreMask(genres),
       r: Math.round(parseFloat(r.imdb_score) * 10) || 0, v: Math.round(+r.imdb_votes) || 0,
       official: !!parseFloat(r.imdb_score), d: trimDesc(r.description),
@@ -276,7 +300,7 @@ function addEntry(e) {
   for (const [id, s] of shows) {
     const y = Math.min(...s.ys);
     const r = s.rs.reduce((a, b) => a + b, 0) / s.rs.length;
-    addEntry({ id: id.padStart(7, "0"), type: 1, t: s.t.trim(), y,
+    addEntry({ id: normId(id), trust: 3, type: 1, t: s.t.trim(), y,
       mask: genreMask((s.genres || "").split(",")),
       r: Math.round(r * 10) || 0, v: 0, official: true, d: "", cast: [], dirs: [],
       pop: 30000 }); // seen on IMDb's popular-TV radar → decent rank floor
@@ -315,7 +339,7 @@ function addEntry(e) {
                ...load("data-series.js", "SERIES").map(s => ({ ...s, type: 1 }))];
   for (const c of cur) {
     const idm = (c.imdb || "").match(/^tt(\d+)$/);
-    addEntry({ id: idm ? idm[1].padStart(7, "0") : "", type: c.type, t: c.t, y: c.y,
+    addEntry({ id: idm ? normId(idm[1]) : "", trust: 2, type: c.type, t: c.t, y: c.y,
       mask: genreMask(c.g), r: Math.round(c.r * 10), v: 0, official: true,
       d: c.d, cast: c.cast.filter(x => !/various/i.test(x)), dirs: [],
       pop: 500000, prefTitle: true }); // hand-picked classics deserve top-of-list search rank
